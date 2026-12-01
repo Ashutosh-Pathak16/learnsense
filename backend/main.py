@@ -1,6 +1,8 @@
 import base64
+import csv
 from datetime import datetime, timezone
 import hashlib
+import io
 import os
 import threading
 import time
@@ -10,6 +12,7 @@ import anyio
 import cv2
 from fastapi import Body, Depends, FastAPI, Header, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 import numpy as np
 from pydantic import BaseModel, Field
 from sqlalchemy import (
@@ -102,6 +105,11 @@ class SessionStartRequest(BaseModel):
     subject_name: str = Field(default="General Lecture", min_length=1, max_length=120)
 
 
+class SessionUpdateRequest(BaseModel):
+    subject_name: Optional[str] = Field(default=None, min_length=1, max_length=120)
+    is_active: Optional[bool] = None
+
+
 class SessionResponse(BaseModel):
     session_id: int
     subject_name: str
@@ -152,9 +160,19 @@ class SessionSummaryResponse(BaseModel):
     recent_logs: List[MetricLogResponse]
 
 
+class WorkspaceStatsResponse(BaseModel):
+    total_sessions: int
+    active_sessions: int
+    total_samples: int
+    overall_avg_score: float
+    total_attentive_events: int
+    total_distracted_events: int
+    total_sleeping_events: int
+
+
 # --- FastAPI App ---
 
-app = FastAPI(title="LearnSense API", version="1.3.0")
+app = FastAPI(title="LearnSense API", version="1.4.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -261,6 +279,43 @@ def health_check():
     return {"status": "ok", "service": "LearnSense API"}
 
 
+@app.get("/api/workspace/stats", response_model=WorkspaceStatsResponse)
+def get_workspace_stats(
+    key_hash: str = Depends(require_workspace_key),
+    db: Session = Depends(get_db),
+):
+    total_sessions = db.query(func.count(StudySession.id)).filter(StudySession.key_hash == key_hash).scalar() or 0
+    active_sessions = (
+        db.query(func.count(StudySession.id))
+        .filter(StudySession.key_hash == key_hash, StudySession.is_active.is_(True))
+        .scalar()
+        or 0
+    )
+
+    agg = (
+        db.query(
+            func.count(MetricLog.id).label("total_samples"),
+            func.coalesce(func.avg(MetricLog.avg_attention_score), 0.0).label("avg_score"),
+            func.coalesce(func.sum(MetricLog.attentive_count), 0).label("att_sum"),
+            func.coalesce(func.sum(MetricLog.distracted_count), 0).label("dis_sum"),
+            func.coalesce(func.sum(MetricLog.sleeping_count), 0).label("slp_sum"),
+        )
+        .join(StudySession, MetricLog.session_id == StudySession.id)
+        .filter(StudySession.key_hash == key_hash)
+        .one()
+    )
+
+    return WorkspaceStatsResponse(
+        total_sessions=int(total_sessions),
+        active_sessions=int(active_sessions),
+        total_samples=int(agg.total_samples or 0),
+        overall_avg_score=round(float(agg.avg_score or 0.0), 2),
+        total_attentive_events=int(agg.att_sum or 0),
+        total_distracted_events=int(agg.dis_sum or 0),
+        total_sleeping_events=int(agg.slp_sum or 0),
+    )
+
+
 @app.get("/api/sessions", response_model=List[SessionResponse])
 def list_sessions(
     limit: int = Query(default=30, ge=1, le=100),
@@ -311,6 +366,36 @@ def start_session(
     )
 
 
+@app.patch("/api/sessions/{session_id}", response_model=SessionResponse)
+def update_session(
+    session_id: int,
+    payload: SessionUpdateRequest,
+    key_hash: str = Depends(require_workspace_key),
+    db: Session = Depends(get_db),
+):
+    study_session = _get_owned_session(db, session_id, key_hash)
+    if payload.subject_name is not None:
+        cleaned_name = payload.subject_name.strip()
+        if cleaned_name:
+            study_session.subject_name = cleaned_name
+    if payload.is_active is not None:
+        study_session.is_active = payload.is_active
+        if payload.is_active:
+            study_session.ended_at = None
+        elif study_session.ended_at is None:
+            study_session.ended_at = datetime.now(timezone.utc)
+
+    db.commit()
+    db.refresh(study_session)
+    return SessionResponse(
+        session_id=study_session.id,
+        subject_name=study_session.subject_name,
+        started_at=study_session.started_at,
+        ended_at=study_session.ended_at,
+        is_active=study_session.is_active,
+    )
+
+
 @app.post("/api/sessions/{session_id}/end", response_model=SessionResponse)
 def end_session(
     session_id: int,
@@ -328,6 +413,67 @@ def end_session(
         started_at=study_session.started_at,
         ended_at=study_session.ended_at,
         is_active=study_session.is_active,
+    )
+
+
+@app.delete("/api/sessions/{session_id}")
+def delete_session(
+    session_id: int,
+    key_hash: str = Depends(require_workspace_key),
+    db: Session = Depends(get_db),
+):
+    study_session = _get_owned_session(db, session_id, key_hash)
+    db.delete(study_session)
+    db.commit()
+    return {"deleted": True, "session_id": session_id}
+
+
+@app.get("/api/sessions/{session_id}/export.csv")
+def export_session_csv(
+    session_id: int,
+    key_hash: str = Depends(require_workspace_key),
+    db: Session = Depends(get_db),
+):
+    study_session = _get_owned_session(db, session_id, key_hash)
+    logs = (
+        db.query(MetricLog)
+        .filter(MetricLog.session_id == session_id)
+        .order_by(MetricLog.id.asc())
+        .all()
+    )
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow([
+        "log_id",
+        "session_id",
+        "subject_name",
+        "recorded_at",
+        "total_faces",
+        "attentive_count",
+        "distracted_count",
+        "sleeping_count",
+        "avg_attention_score",
+    ])
+    for row in logs:
+        writer.writerow([
+            row.id,
+            row.session_id,
+            study_session.subject_name,
+            row.recorded_at.isoformat() if row.recorded_at else "",
+            row.total_faces,
+            row.attentive_count,
+            row.distracted_count,
+            row.sleeping_count,
+            row.avg_attention_score,
+        ])
+
+    buffer.seek(0)
+    filename = f"learnsense_session_{session_id}.csv"
+    return StreamingResponse(
+        iter([buffer.getvalue()]),
+        media_type="text/csv",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

@@ -6,25 +6,27 @@
   <title>LearnSense — Live Attention Dashboard</title>
   <style>
     :root {
-      --bg: #0b1120;
-      --bg-elevated: #111a2e;
-      --card: #162138;
-      --card-hover: #1c2a46;
-      --border: #263554;
-      --border-strong: #3b527e;
+      --bg: #080e1a;
+      --bg-elevated: #0f172a;
+      --card: #152036;
+      --card-hover: #1c2b48;
+      --border: #253656;
+      --border-strong: #3b5584;
       --text: #f1f5f9;
       --muted: #94a3b8;
       --green: #22c55e;
-      --green-soft: rgba(34, 197, 94, 0.14);
+      --green-soft: rgba(34, 197, 94, 0.16);
       --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.14);
+      --amber-soft: rgba(245, 158, 11, 0.16);
       --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.14);
+      --red-soft: rgba(239, 68, 68, 0.16);
       --blue: #38bdf8;
-      --blue-soft: rgba(56, 189, 248, 0.14);
-      --radius: 14px;
+      --blue-soft: rgba(56, 189, 248, 0.16);
+      --violet: #a78bfa;
+      --violet-soft: rgba(167, 139, 250, 0.16);
+      --radius: 15px;
       --radius-sm: 9px;
-      --shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.55);
+      --shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.65);
     }
 
     * {
@@ -36,28 +38,33 @@
 
     body {
       background:
-        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.08), transparent 42%),
-        radial-gradient(circle at 88% 8%, rgba(34, 197, 94, 0.06), transparent 40%),
+        radial-gradient(circle at 10% 0%, rgba(56, 189, 248, 0.12), transparent 40%),
+        radial-gradient(circle at 90% 6%, rgba(167, 139, 250, 0.09), transparent 38%),
+        radial-gradient(circle at 50% 100%, rgba(34, 197, 94, 0.06), transparent 45%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 24px 18px 40px;
+      padding: 24px 18px 44px;
       line-height: 1.45;
     }
 
     .container {
-      max-width: 1180px;
+      max-width: 1200px;
       margin: 0 auto;
     }
 
-    /* Top Header */
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.25); opacity: 0.65; }
+    }
+
     header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      background: linear-gradient(180deg, rgba(22, 33, 56, 0.95), rgba(17, 26, 46, 0.95));
+      background: linear-gradient(135deg, rgba(21, 32, 54, 0.96), rgba(15, 23, 42, 0.96));
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 22px;
@@ -76,14 +83,18 @@
       height: 11px;
       border-radius: 50%;
       background: var(--blue);
-      box-shadow: 0 0 12px var(--blue);
+      box-shadow: 0 0 14px var(--blue);
+      animation: pulseDot 2.2s infinite ease-in-out;
       flex-shrink: 0;
     }
 
     header h1 {
-      font-size: 1.45rem;
+      font-size: 1.5rem;
       font-weight: 700;
       letter-spacing: -0.02em;
+      background: linear-gradient(90deg, #f8fafc, #bae6fd);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
     }
 
     .status-row {
@@ -91,38 +102,38 @@
       flex-wrap: wrap;
       align-items: center;
       gap: 10px;
-      margin-top: 6px;
+      margin-top: 7px;
     }
 
     .badge {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 3px 10px;
+      padding: 3px 11px;
       border-radius: 999px;
       font-size: 0.76rem;
       font-weight: 600;
       background: var(--blue-soft);
       color: var(--blue);
-      border: 1px solid rgba(56, 189, 248, 0.28);
+      border: 1px solid rgba(56, 189, 248, 0.3);
     }
 
     .badge.live {
       background: var(--green-soft);
       color: var(--green);
-      border-color: rgba(34, 197, 94, 0.32);
+      border-color: rgba(34, 197, 94, 0.35);
     }
 
     .badge.warn {
       background: var(--amber-soft);
       color: var(--amber);
-      border-color: rgba(245, 158, 11, 0.32);
+      border-color: rgba(245, 158, 11, 0.35);
     }
 
     .badge.error {
       background: var(--red-soft);
       color: var(--red);
-      border-color: rgba(239, 68, 68, 0.32);
+      border-color: rgba(239, 68, 68, 0.35);
     }
 
     #session-info {
@@ -137,7 +148,6 @@
       gap: 8px;
     }
 
-    /* Form Controls & Buttons */
     label.field-label {
       font-size: 0.78rem;
       font-weight: 600;
@@ -152,7 +162,7 @@
       padding: 8px 12px;
       border-radius: var(--radius-sm);
       font-size: 0.88rem;
-      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.08s ease;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease, box-shadow 0.15s ease;
     }
 
     input:focus, select:focus, button:focus-visible {
@@ -163,7 +173,7 @@
 
     button {
       background: var(--blue);
-      color: #062235;
+      color: #052033;
       font-weight: 600;
       border: 1px solid transparent;
       cursor: pointer;
@@ -184,7 +194,7 @@
     }
 
     button.ghost {
-      background: rgba(17, 26, 46, 0.85);
+      background: rgba(15, 23, 42, 0.85);
       color: var(--text);
       border: 1px solid var(--border);
     }
@@ -195,19 +205,20 @@
     }
 
     button:hover:not(:disabled) {
-      filter: brightness(1.06);
+      filter: brightness(1.07);
+      transform: translateY(-1px);
     }
 
     button:active:not(:disabled) {
-      transform: translateY(1px);
+      transform: translateY(0);
     }
 
     button:disabled {
       opacity: 0.55;
       cursor: not-allowed;
+      transform: none;
     }
 
-    /* Control Bars */
     .toolbar {
       display: flex;
       flex-wrap: wrap;
@@ -218,7 +229,7 @@
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 14px 18px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       box-shadow: var(--shadow);
     }
 
@@ -235,11 +246,11 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: rgba(22, 33, 56, 0.72);
+      background: rgba(21, 32, 54, 0.78);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 11px 16px;
-      margin-bottom: 20px;
+      margin-bottom: 16px;
       font-size: 0.84rem;
     }
 
@@ -254,7 +265,7 @@
       background: var(--bg-elevated);
       color: var(--text);
       border: 1px solid var(--border);
-      padding: 5px 11px;
+      padding: 5px 12px;
       border-radius: 999px;
       font-size: 0.79rem;
       font-weight: 500;
@@ -278,7 +289,33 @@
       border-style: dashed;
     }
 
-    /* Main Split Section: Camera + KPI Cards */
+    .analytics-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .mini-stat {
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 15px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .mini-stat span {
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .mini-stat strong {
+      font-size: 0.98rem;
+      color: var(--text);
+    }
+
     .main-overview {
       display: grid;
       grid-template-columns: minmax(300px, 430px) 1fr;
@@ -329,7 +366,7 @@
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
-      background: #070c17;
+      background: #060b14;
       border-radius: 11px;
       border: 1px solid var(--border);
       overflow: hidden;
@@ -362,7 +399,7 @@
     }
 
     .card {
-      background: linear-gradient(180deg, rgba(28, 42, 70, 0.55), rgba(17, 26, 46, 0.75));
+      background: linear-gradient(180deg, rgba(28, 43, 72, 0.6), rgba(15, 23, 42, 0.8));
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
@@ -370,11 +407,17 @@
       flex-direction: column;
       justify-content: space-between;
       min-height: 112px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: var(--border-strong);
     }
 
     .card .label {
       color: var(--muted);
-      font-size: 0.75rem;
+      font-size: 0.74rem;
       font-weight: 600;
       text-transform: uppercase;
       letter-spacing: 0.05em;
@@ -393,27 +436,54 @@
       margin-top: 4px;
     }
 
+    .composition-box {
+      margin-top: 16px;
+      background: rgba(9, 15, 28, 0.7);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 12px 14px;
+    }
+
+    .composition-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 8px;
+    }
+
+    .stacked-bar {
+      display: flex;
+      height: 10px;
+      width: 100%;
+      border-radius: 999px;
+      overflow: hidden;
+      background: #1e293b;
+    }
+
+    .seg-att { background: var(--green); transition: width 0.3s ease; }
+    .seg-dis { background: var(--amber); transition: width 0.3s ease; }
+    .seg-slp { background: var(--red); transition: width 0.3s ease; }
+
     .green { color: var(--green); }
     .amber { color: var(--amber); }
     .red { color: var(--red); }
     .blue { color: var(--blue); }
 
-    /* Chart */
     svg {
       width: 100%;
       height: 210px;
-      background: #070c17;
+      background: #060b14;
       border-radius: 10px;
       border: 1px solid var(--border);
       display: block;
     }
 
-    /* Table */
     .table-wrap {
       overflow-x: auto;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #0c1424;
+      background: #0a1220;
     }
 
     table {
@@ -426,11 +496,11 @@
     th, td {
       text-align: left;
       padding: 11px 12px;
-      border-bottom: 1px solid rgba(38, 53, 84, 0.75);
+      border-bottom: 1px solid rgba(37, 54, 86, 0.75);
     }
 
     th {
-      background: #111c33;
+      background: #101a2e;
       color: var(--muted);
       font-size: 0.76rem;
       text-transform: uppercase;
@@ -439,7 +509,7 @@
     }
 
     tbody tr:hover {
-      background: rgba(56, 189, 248, 0.05);
+      background: rgba(56, 189, 248, 0.06);
     }
 
     tbody tr:last-child td {
@@ -467,6 +537,7 @@
       </div>
 
       <div class="header-actions">
+        <button id="export-csv-btn" class="ghost" type="button" title="Download CSV for current session">Export CSV</button>
         <button id="refresh-btn" type="button">Refresh Now</button>
         <button id="clear-view-btn" class="ghost" type="button">Clear View</button>
       </div>
@@ -503,6 +574,25 @@
       <span class="status-pill"><strong>Sessions for current key:</strong></span>
       <div id="key-sessions-list" class="session-chips-wrap">
         <span class="status-pill">None shown yet (press Refresh Now or Start Session)</span>
+      </div>
+    </div>
+
+    <div class="analytics-strip">
+      <div class="mini-stat">
+        <span>Session Avg Score</span>
+        <strong id="strip-avg-score" class="blue">0.0%</strong>
+      </div>
+      <div class="mini-stat">
+        <span>Samples Recorded</span>
+        <strong id="strip-samples">0</strong>
+      </div>
+      <div class="mini-stat">
+        <span>Key Sessions</span>
+        <strong id="strip-key-sessions">0</strong>
+      </div>
+      <div class="mini-stat">
+        <span>Session State</span>
+        <strong id="strip-state">—</strong>
       </div>
     </div>
 
@@ -548,6 +638,18 @@
             <div class="label">Sleeping / Drowsy</div>
             <div id="slp-val" class="value red">0</div>
             <div class="hint">Eyes closed / fatigue</div>
+          </div>
+        </div>
+
+        <div class="composition-box">
+          <div class="composition-top">
+            <span>Latest Face Breakdown</span>
+            <span id="composition-caption">No faces detected</span>
+          </div>
+          <div class="stacked-bar">
+            <div id="bar-att" class="seg-att" style="width: 0%;"></div>
+            <div id="bar-dis" class="seg-dis" style="width: 0%;"></div>
+            <div id="bar-slp" class="seg-slp" style="width: 0%;"></div>
           </div>
         </div>
       </div>
@@ -602,6 +704,7 @@
     const keySessionsList = document.getElementById("key-sessions-list");
     const startSessionBtn = document.getElementById("start-session-btn");
     const endSessionBtn = document.getElementById("end-session-btn");
+    const exportCsvBtn = document.getElementById("export-csv-btn");
     const camDeviceSelect = document.getElementById("cam-device-select");
     const refreshBtn = document.getElementById("refresh-btn");
     const clearViewBtn = document.getElementById("clear-view-btn");
@@ -632,6 +735,30 @@
       statusBadge.className = variant ? `badge ${variant}` : "badge";
     }
 
+    function updateCompositionBar(att = 0, dis = 0, slp = 0) {
+      const total = Math.max(0, Number(att) + Number(dis) + Number(slp));
+      const barAtt = document.getElementById("bar-att");
+      const barDis = document.getElementById("bar-dis");
+      const barSlp = document.getElementById("bar-slp");
+      const caption = document.getElementById("composition-caption");
+
+      if (!total) {
+        barAtt.style.width = "0%";
+        barDis.style.width = "0%";
+        barSlp.style.width = "0%";
+        caption.textContent = "No faces detected";
+        return;
+      }
+
+      const pAtt = ((att / total) * 100).toFixed(0);
+      const pDis = ((dis / total) * 100).toFixed(0);
+      const pSlp = ((slp / total) * 100).toFixed(0);
+      barAtt.style.width = `${(att / total) * 100}%`;
+      barDis.style.width = `${(dis / total) * 100}%`;
+      barSlp.style.width = `${(slp / total) * 100}%`;
+      caption.textContent = `${pAtt}% Attentive · ${pDis}% Distracted · ${pSlp}% Sleeping`;
+    }
+
     function generateBrowserKey() {
       if (window.crypto && typeof window.crypto.randomUUID === "function") {
         return `ls_${window.crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
@@ -654,10 +781,12 @@
         knownSessions.push(normalized);
       }
       knownSessions.sort((a, b) => a.session_id - b.session_id);
+      document.getElementById("strip-key-sessions").textContent = String(knownSessions.length);
     }
 
     function renderKeySessionChips() {
       const currentSid = parseInt(sessionInput.value, 10) || 1;
+      document.getElementById("strip-key-sessions").textContent = String(knownSessions.length);
       if (!knownSessions.length) {
         keySessionsList.innerHTML = `<span class="status-pill">No sessions recorded yet for this key</span>`;
         return;
@@ -735,6 +864,34 @@
       return key ? { "X-Train-Key": key } : {};
     }
 
+    async function exportSessionCsv() {
+      const sid = parseInt(sessionInput.value, 10) || 1;
+      exportCsvBtn.disabled = true;
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+      try {
+        const res = await fetch(`${API_BASE}/api/sessions/${sid}/export.csv`, {
+          headers: authHeaders(),
+          signal: controller.signal,
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = `learnsense_session_${sid}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        URL.revokeObjectURL(url);
+      } catch (err) {
+        setStatus(`Session #${sid} | CSV Export Failed (${err.message})`, "Error", "error");
+      } finally {
+        clearTimeout(timeoutId);
+        exportCsvBtn.disabled = false;
+      }
+    }
+
     async function populateCameraDevices() {
       if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
       try {
@@ -758,6 +915,10 @@
       document.getElementById("att-val").textContent = "0";
       document.getElementById("dis-val").textContent = "0";
       document.getElementById("slp-val").textContent = "0";
+      document.getElementById("strip-avg-score").textContent = "0.0%";
+      document.getElementById("strip-samples").textContent = "0";
+      document.getElementById("strip-state").textContent = "—";
+      updateCompositionBar(0, 0, 0);
       document.getElementById("trend-line").setAttribute("points", "");
       document.getElementById("logs-body").innerHTML =
         `<tr><td colspan="7" style="color: var(--muted);">${emptyMessage}</td></tr>`;
@@ -948,6 +1109,7 @@
           document.getElementById("att-val").textContent = latest.attentive_count;
           document.getElementById("dis-val").textContent = latest.distracted_count;
           document.getElementById("slp-val").textContent = latest.sleeping_count;
+          updateCompositionBar(latest.attentive_count, latest.distracted_count, latest.sleeping_count);
         } else {
           clearDisplayedMetrics("No logs recorded yet for this key.");
         }
@@ -970,6 +1132,9 @@
             renderKeySessionChips();
             if (sum.subject_name) subjectInput.value = sum.subject_name;
             const stateText = sum.is_active ? "Active" : "Ended";
+            document.getElementById("strip-avg-score").textContent = `${Number(sum.avg_attention_score).toFixed(1)}%`;
+            document.getElementById("strip-samples").textContent = String(sum.total_samples ?? activeSeries.length);
+            document.getElementById("strip-state").textContent = stateText;
             if (!sum.is_active) {
               badgeVariant = "warn";
               badgeText = "Ended";
@@ -1083,6 +1248,7 @@
 
     startSessionBtn.addEventListener("click", startNewSession);
     endSessionBtn.addEventListener("click", endCurrentSession);
+    exportCsvBtn.addEventListener("click", exportSessionCsv);
     refreshBtn.addEventListener("click", pollDashboard);
     clearViewBtn.addEventListener("click", clearViewLocal);
     camBtn.addEventListener("click", toggleCamera);
