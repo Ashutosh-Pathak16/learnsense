@@ -475,21 +475,23 @@
     <div class="toolbar">
       <div class="control-group">
         <label for="key-input" class="field-label">Access Key</label>
-        <input id="key-input" type="text" placeholder="Auto key" style="width: 185px;" />
+        <input id="key-input" type="text" placeholder="Auto key" style="width: 175px;" />
         <button id="copy-key-btn" class="ghost" type="button" title="Copy access key">Copy Key</button>
         <button id="new-key-btn" class="ghost" type="button" title="Generate a fresh unique key">New Key</button>
       </div>
 
       <div class="control-group">
-        <label for="session-input" class="field-label">Session ID</label>
-        <input id="session-input" type="number" min="1" value="1" style="width: 82px;" />
+        <label for="subject-input" class="field-label">Session Name</label>
+        <input id="subject-input" type="text" maxlength="120" placeholder="e.g., CS101 Lecture" style="width: 175px;" />
+        <label for="session-input" class="field-label">ID</label>
+        <input id="session-input" type="number" min="1" value="1" style="width: 72px;" />
         <button id="start-session-btn" class="secondary" type="button">Start Session</button>
         <button id="end-session-btn" class="danger" type="button">End Session</button>
       </div>
 
       <div class="control-group">
         <label for="cam-device-select" class="field-label">Source</label>
-        <select id="cam-device-select" title="Select camera or capture device" style="max-width: 195px;">
+        <select id="cam-device-select" title="Select camera or capture device" style="max-width: 185px;">
           <option value="">Default Camera</option>
         </select>
         <button id="cam-btn" type="button">Start Camera</button>
@@ -595,6 +597,7 @@
     const keyInput = document.getElementById("key-input");
     const copyKeyBtn = document.getElementById("copy-key-btn");
     const newKeyBtn = document.getElementById("new-key-btn");
+    const subjectInput = document.getElementById("subject-input");
     const sessionInput = document.getElementById("session-input");
     const keySessionsList = document.getElementById("key-sessions-list");
     const startSessionBtn = document.getElementById("start-session-btn");
@@ -613,6 +616,15 @@
     let sendingFrame = false;
     let pollInFlight = false;
     let knownSessions = [];
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
 
     function setStatus(text, badgeLabel, variant = "") {
       document.getElementById("session-info").textContent = text;
@@ -633,8 +645,8 @@
       const idx = knownSessions.findIndex((s) => Number(s.session_id) === sid);
       const normalized = {
         session_id: sid,
-        subject_name: sessObj.subject_name || "General Lecture",
-        is_active: sessObj.is_active !== undefined ? Boolean(sessObj.is_active) : true,
+        subject_name: sessObj.subject_name || (idx >= 0 ? knownSessions[idx].subject_name : "General Lecture"),
+        is_active: sessObj.is_active !== undefined ? Boolean(sessObj.is_active) : (idx >= 0 ? knownSessions[idx].is_active : true),
       };
       if (idx >= 0) {
         knownSessions[idx] = { ...knownSessions[idx], ...normalized };
@@ -656,12 +668,18 @@
         const activeClass = sid === currentSid ? "session-chip active" : "session-chip";
         const endedClass = s.is_active === false ? " ended" : "";
         const badge = s.is_active === false ? " (ended)" : "";
-        return `<button type="button" class="${activeClass}${endedClass}" data-sid="${sid}">Session #${sid}${badge}</button>`;
+        const safeName = escapeHtml(s.subject_name || "General Lecture");
+        return `<button type="button" class="${activeClass}${endedClass}" data-sid="${sid}">#${sid} — ${safeName}${badge}</button>`;
       }).join("");
 
       keySessionsList.querySelectorAll(".session-chip").forEach((btn) => {
         btn.addEventListener("click", () => {
-          sessionInput.value = btn.getAttribute("data-sid");
+          const clickedSid = Number(btn.getAttribute("data-sid"));
+          sessionInput.value = clickedSid;
+          const match = knownSessions.find((s) => Number(s.session_id) === clickedSid);
+          if (match && match.subject_name) {
+            subjectInput.value = match.subject_name;
+          }
           renderKeySessionChips();
           pollDashboard();
         });
@@ -752,6 +770,14 @@
     }
 
     async function startNewSession() {
+      let chosenName = subjectInput.value.trim();
+      if (!chosenName) {
+        const prompted = window.prompt("Enter a name for this session:", "General Lecture");
+        if (prompted === null) return;
+        chosenName = prompted.trim() || "General Lecture";
+        subjectInput.value = chosenName;
+      }
+
       startSessionBtn.disabled = true;
       startSessionBtn.textContent = "Starting...";
 
@@ -765,7 +791,7 @@
             "Content-Type": "application/json",
             ...authHeaders(),
           },
-          body: JSON.stringify({ subject_name: "General Lecture" }),
+          body: JSON.stringify({ subject_name: chosenName }),
           signal: controller.signal,
         });
 
@@ -775,6 +801,7 @@
 
         if (!newId) throw new Error("Missing session_id in response");
         sessionInput.value = newId;
+        if (created.subject_name) subjectInput.value = created.subject_name;
         upsertKnownSession(created);
         renderKeySessionChips();
         await pollDashboard();
@@ -849,10 +876,14 @@
       const newestFirst = [...logs].reverse().slice(0, 12);
       tbody.innerHTML = newestFirst.map(row => {
         const timeStr = new Date(row.recorded_at).toLocaleTimeString();
+        const match = knownSessions.find((s) => Number(s.session_id) === Number(row.session_id));
+        const sessionLabel = match && match.subject_name
+          ? `#${row.session_id} (${escapeHtml(match.subject_name)})`
+          : `#${row.session_id}`;
         return `
           <tr>
             <td>${timeStr}</td>
-            <td>#${row.session_id}</td>
+            <td>${sessionLabel}</td>
             <td>${row.total_faces}</td>
             <td class="green">${row.attentive_count}</td>
             <td class="amber">${row.distracted_count}</td>
@@ -935,6 +966,9 @@
           });
           if (sumRes.ok) {
             const sum = await sumRes.json();
+            upsertKnownSession(sum);
+            renderKeySessionChips();
+            if (sum.subject_name) subjectInput.value = sum.subject_name;
             const stateText = sum.is_active ? "Active" : "Ended";
             if (!sum.is_active) {
               badgeVariant = "warn";
