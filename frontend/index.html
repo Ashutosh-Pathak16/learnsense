@@ -6,27 +6,27 @@
   <title>LearnSense — Live Attention Dashboard</title>
   <style>
     :root {
-      --bg: #080e1a;
-      --bg-elevated: #0f172a;
-      --card: #152036;
-      --card-hover: #1c2b48;
-      --border: #253656;
-      --border-strong: #3b5584;
-      --text: #f1f5f9;
-      --muted: #94a3b8;
-      --green: #22c55e;
-      --green-soft: rgba(34, 197, 94, 0.16);
-      --amber: #f59e0b;
-      --amber-soft: rgba(245, 158, 11, 0.16);
-      --red: #ef4444;
-      --red-soft: rgba(239, 68, 68, 0.16);
-      --blue: #38bdf8;
-      --blue-soft: rgba(56, 189, 248, 0.16);
-      --violet: #a78bfa;
-      --violet-soft: rgba(167, 139, 250, 0.16);
-      --radius: 15px;
-      --radius-sm: 9px;
-      --shadow: 0 12px 28px -12px rgba(0, 0, 0, 0.65);
+      --bg: #f6f4ef;
+      --bg-subtle: #ece8df;
+      --card: #ffffff;
+      --card-hover: #fbfaf7;
+      --border: #ddd7ca;
+      --border-strong: #c2b9a7;
+      --text: #14213d;
+      --muted: #5c677d;
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.11);
+      --green: #15803d;
+      --green-soft: rgba(21, 128, 61, 0.12);
+      --amber: #b45309;
+      --amber-soft: rgba(180, 83, 9, 0.13);
+      --red: #b91c1c;
+      --red-soft: rgba(185, 28, 28, 0.12);
+      --blue: #0369a1;
+      --blue-soft: rgba(3, 105, 161, 0.12);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 10px 26px -14px rgba(20, 33, 61, 0.22);
     }
 
     * {
@@ -38,13 +38,12 @@
 
     body {
       background:
-        radial-gradient(circle at 10% 0%, rgba(56, 189, 248, 0.12), transparent 40%),
-        radial-gradient(circle at 90% 6%, rgba(167, 139, 250, 0.09), transparent 38%),
-        radial-gradient(circle at 50% 100%, rgba(34, 197, 94, 0.06), transparent 45%),
+        radial-gradient(circle at 8% 0%, rgba(15, 118, 110, 0.09), transparent 42%),
+        radial-gradient(circle at 92% 6%, rgba(180, 83, 9, 0.08), transparent 40%),
         var(--bg);
       color: var(--text);
       min-height: 100vh;
-      padding: 24px 18px 44px;
+      padding: 24px 18px 46px;
       line-height: 1.45;
     }
 
@@ -58,13 +57,51 @@
       50% { transform: scale(1.25); opacity: 0.65; }
     }
 
+    /* Sleeping Warning Banner */
+    .sleep-alert {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-wrap: wrap;
+      background: #fef2f2;
+      border: 1.5px solid #f87171;
+      border-left: 6px solid var(--red);
+      color: #7f1d1d;
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      box-shadow: 0 10px 24px -12px rgba(185, 28, 28, 0.35);
+    }
+
+    .sleep-alert.visible {
+      display: flex;
+    }
+
+    .sleep-alert-copy strong {
+      display: block;
+      font-size: 0.98rem;
+      color: var(--red);
+    }
+
+    .sleep-alert-copy span {
+      font-size: 0.85rem;
+      color: #991b1b;
+    }
+
+    .sleep-alert-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Top Header */
     header {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 16px;
-      background: linear-gradient(135deg, rgba(21, 32, 54, 0.96), rgba(15, 23, 42, 0.96));
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px 22px;
@@ -82,9 +119,9 @@
       width: 11px;
       height: 11px;
       border-radius: 50%;
-      background: var(--blue);
-      box-shadow: 0 0 14px var(--blue);
-      animation: pulseDot 2.2s infinite ease-in-out;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+      animation: pulseDot 2.4s infinite ease-in-out;
       flex-shrink: 0;
     }
 
@@ -92,9 +129,7 @@
       font-size: 1.5rem;
       font-weight: 700;
       letter-spacing: -0.02em;
-      background: linear-gradient(90deg, #f8fafc, #bae6fd);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: var(--text);
     }
 
     .status-row {
@@ -115,25 +150,25 @@
       font-weight: 600;
       background: var(--blue-soft);
       color: var(--blue);
-      border: 1px solid rgba(56, 189, 248, 0.3);
+      border: 1px solid rgba(3, 105, 161, 0.25);
     }
 
     .badge.live {
       background: var(--green-soft);
       color: var(--green);
-      border-color: rgba(34, 197, 94, 0.35);
+      border-color: rgba(21, 128, 61, 0.28);
     }
 
     .badge.warn {
       background: var(--amber-soft);
       color: var(--amber);
-      border-color: rgba(245, 158, 11, 0.35);
+      border-color: rgba(180, 83, 9, 0.3);
     }
 
     .badge.error {
       background: var(--red-soft);
       color: var(--red);
-      border-color: rgba(239, 68, 68, 0.35);
+      border-color: rgba(185, 28, 28, 0.3);
     }
 
     #session-info {
@@ -156,7 +191,7 @@
     }
 
     input, select, button {
-      background: var(--bg-elevated);
+      background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       padding: 8px 12px;
@@ -167,13 +202,13 @@
 
     input:focus, select:focus, button:focus-visible {
       outline: none;
-      border-color: var(--blue);
-      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
     }
 
     button {
-      background: var(--blue);
-      color: #052033;
+      background: var(--accent);
+      color: #ffffff;
       font-weight: 600;
       border: 1px solid transparent;
       cursor: pointer;
@@ -185,7 +220,7 @@
 
     button.secondary {
       background: var(--green);
-      color: #052613;
+      color: #ffffff;
     }
 
     button.danger {
@@ -194,18 +229,18 @@
     }
 
     button.ghost {
-      background: rgba(15, 23, 42, 0.85);
+      background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
     }
 
     button.ghost:hover:not(:disabled) {
-      background: var(--card-hover);
+      background: var(--bg-subtle);
       border-color: var(--border-strong);
     }
 
     button:hover:not(:disabled) {
-      filter: brightness(1.07);
+      filter: brightness(1.06);
       transform: translateY(-1px);
     }
 
@@ -246,12 +281,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      background: rgba(21, 32, 54, 0.78);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 11px 16px;
       margin-bottom: 16px;
       font-size: 0.84rem;
+      box-shadow: var(--shadow);
     }
 
     .session-chips-wrap {
@@ -262,7 +298,7 @@
     }
 
     .session-chip {
-      background: var(--bg-elevated);
+      background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
       padding: 5px 12px;
@@ -274,13 +310,13 @@
 
     .session-chip:hover {
       border-color: var(--border-strong);
-      background: var(--card-hover);
+      background: var(--bg-subtle);
     }
 
     .session-chip.active {
-      background: var(--blue-soft);
-      border-color: var(--blue);
-      color: var(--blue);
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      color: var(--accent);
       font-weight: 600;
     }
 
@@ -297,13 +333,14 @@
     }
 
     .mini-stat {
-      background: rgba(15, 23, 42, 0.75);
+      background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 12px 15px;
       display: flex;
       justify-content: space-between;
       align-items: center;
+      box-shadow: var(--shadow);
     }
 
     .mini-stat span {
@@ -355,6 +392,7 @@
       font-size: 1rem;
       font-weight: 600;
       letter-spacing: -0.01em;
+      color: var(--text);
     }
 
     .panel-sub {
@@ -366,9 +404,9 @@
       position: relative;
       width: 100%;
       aspect-ratio: 4 / 3;
-      background: #060b14;
+      background: #14213d;
       border-radius: 11px;
-      border: 1px solid var(--border);
+      border: 1px solid var(--border-strong);
       overflow: hidden;
       display: flex;
       align-items: center;
@@ -384,7 +422,7 @@
     }
 
     #cam-placeholder {
-      color: var(--muted);
+      color: #e2e8f0;
       font-size: 0.88rem;
       padding: 20px;
       text-align: center;
@@ -399,7 +437,7 @@
     }
 
     .card {
-      background: linear-gradient(180deg, rgba(28, 43, 72, 0.6), rgba(15, 23, 42, 0.8));
+      background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 12px;
       padding: 16px;
@@ -407,12 +445,13 @@
       flex-direction: column;
       justify-content: space-between;
       min-height: 112px;
-      transition: transform 0.16s ease, border-color 0.16s ease;
+      transition: transform 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
     }
 
     .card:hover {
       transform: translateY(-2px);
       border-color: var(--border-strong);
+      background: var(--card-hover);
     }
 
     .card .label {
@@ -438,7 +477,7 @@
 
     .composition-box {
       margin-top: 16px;
-      background: rgba(9, 15, 28, 0.7);
+      background: var(--bg);
       border: 1px solid var(--border);
       border-radius: 11px;
       padding: 12px 14px;
@@ -458,7 +497,7 @@
       width: 100%;
       border-radius: 999px;
       overflow: hidden;
-      background: #1e293b;
+      background: var(--bg-subtle);
     }
 
     .seg-att { background: var(--green); transition: width 0.3s ease; }
@@ -473,7 +512,7 @@
     svg {
       width: 100%;
       height: 210px;
-      background: #060b14;
+      background: var(--bg);
       border-radius: 10px;
       border: 1px solid var(--border);
       display: block;
@@ -483,7 +522,7 @@
       overflow-x: auto;
       border-radius: 10px;
       border: 1px solid var(--border);
-      background: #0a1220;
+      background: var(--card);
     }
 
     table {
@@ -496,11 +535,11 @@
     th, td {
       text-align: left;
       padding: 11px 12px;
-      border-bottom: 1px solid rgba(37, 54, 86, 0.75);
+      border-bottom: 1px solid var(--border);
     }
 
     th {
-      background: #101a2e;
+      background: var(--bg-subtle);
       color: var(--muted);
       font-size: 0.76rem;
       text-transform: uppercase;
@@ -509,7 +548,7 @@
     }
 
     tbody tr:hover {
-      background: rgba(56, 189, 248, 0.06);
+      background: var(--accent-soft);
     }
 
     tbody tr:last-child td {
@@ -524,6 +563,17 @@
 </head>
 <body>
   <div class="container">
+    <div id="sleep-alert" class="sleep-alert" role="alert" aria-live="assertive">
+      <div class="sleep-alert-copy">
+        <strong id="sleep-alert-title">Drowsiness / Sleeping Warning (4+ Consecutive Samples)</strong>
+        <span id="sleep-alert-detail">Sleeping / drowsy faces were detected across 4 or more consecutive logs in this session.</span>
+      </div>
+      <div class="sleep-alert-actions">
+        <button id="reset-sleep-btn" class="ghost" type="button">Reset Streak</button>
+        <button id="dismiss-sleep-btn" class="danger" type="button">Dismiss</button>
+      </div>
+    </div>
+
     <header>
       <div>
         <div class="brand-title">
@@ -637,7 +687,7 @@
           <div class="card">
             <div class="label">Sleeping / Drowsy</div>
             <div id="slp-val" class="value red">0</div>
-            <div class="hint">Eyes closed / fatigue</div>
+            <div id="sleep-streak-hint" class="hint">Streak: 0 / 4</div>
           </div>
         </div>
 
@@ -661,10 +711,10 @@
         <span class="panel-sub">Recent samples (0% – 100%)</span>
       </div>
       <svg id="chart" viewBox="0 0 800 200" preserveAspectRatio="none">
-        <line x1="0" y1="50" x2="800" y2="50" stroke="#1e2d4a" stroke-dasharray="4" />
-        <line x1="0" y1="100" x2="800" y2="100" stroke="#1e2d4a" stroke-dasharray="4" />
-        <line x1="0" y1="150" x2="800" y2="150" stroke="#1e2d4a" stroke-dasharray="4" />
-        <polyline id="trend-line" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="" />
+        <line x1="0" y1="50" x2="800" y2="50" stroke="#e2ddd2" stroke-dasharray="4" />
+        <line x1="0" y1="100" x2="800" y2="100" stroke="#e2ddd2" stroke-dasharray="4" />
+        <line x1="0" y1="150" x2="800" y2="150" stroke="#e2ddd2" stroke-dasharray="4" />
+        <polyline id="trend-line" fill="none" stroke="#0f766e" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="" />
       </svg>
     </div>
 
@@ -696,6 +746,8 @@
 
   <script>
     const API_BASE = "https://learnsense-api-x3gx.onrender.com";
+    const SLEEP_STREAK_THRESHOLD = 4;
+
     const keyInput = document.getElementById("key-input");
     const copyKeyBtn = document.getElementById("copy-key-btn");
     const newKeyBtn = document.getElementById("new-key-btn");
@@ -713,12 +765,93 @@
     const camPlaceholder = document.getElementById("cam-placeholder");
     const camCanvas = document.getElementById("cam-canvas");
     const statusBadge = document.getElementById("status-badge");
+    const sleepAlertEl = document.getElementById("sleep-alert");
+    const sleepAlertTitleEl = document.getElementById("sleep-alert-title");
+    const sleepAlertDetailEl = document.getElementById("sleep-alert-detail");
+    const sleepStreakHintEl = document.getElementById("sleep-streak-hint");
+    const resetSleepBtn = document.getElementById("reset-sleep-btn");
+    const dismissSleepBtn = document.getElementById("dismiss-sleep-btn");
 
     let camStream = null;
     let camTimer = null;
     let sendingFrame = false;
     let pollInFlight = false;
     let knownSessions = [];
+    let sleepAlertDismissed = false;
+    let sleepWarningActive = false;
+    let sleepStreakOffset = 0;
+
+    function playWarningTone() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(587.33, ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.32);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.34);
+      } catch (_) {}
+    }
+
+    function evaluateSleepingStreak(logs, sid) {
+      let rawStreak = 0;
+      for (const row of logs || []) {
+        if (Number(row.sleeping_count || 0) > 0) {
+          rawStreak += 1;
+        } else {
+          rawStreak = 0;
+        }
+      }
+
+      const effectiveStreak = Math.max(0, rawStreak - sleepStreakOffset);
+      sleepStreakHintEl.textContent = `Streak: ${effectiveStreak} / ${SLEEP_STREAK_THRESHOLD}`;
+
+      if (effectiveStreak >= SLEEP_STREAK_THRESHOLD) {
+        sleepAlertTitleEl.textContent =
+          `Sleeping Warning: ${effectiveStreak} Consecutive Sleeping Samples`;
+        sleepAlertDetailEl.textContent =
+          `Session #${sid} recorded ${effectiveStreak} consecutive samples with sleeping/drowsy detections. Consider taking a break or checking viewer alertness.`;
+        if (!sleepAlertDismissed) {
+          sleepAlertEl.classList.add("visible");
+          if (!sleepWarningActive) {
+            playWarningTone();
+          }
+        }
+        sleepWarningActive = true;
+      } else {
+        sleepWarningActive = false;
+        sleepAlertDismissed = false;
+        sleepAlertEl.classList.remove("visible");
+      }
+    }
+
+    function hideSleepWarning(resetStreak = false) {
+      if (resetStreak) {
+        let rawStreak = 0;
+        const tbodyRows = document.querySelectorAll("#logs-body tr");
+        tbodyRows.forEach((tr) => {
+          const cells = tr.querySelectorAll("td");
+          if (cells.length >= 6) {
+            const slp = Number(cells[5].textContent.trim() || 0);
+            if (slp > 0) rawStreak += 1;
+            else rawStreak = 0;
+          }
+        });
+        sleepStreakOffset = rawStreak;
+        sleepStreakHintEl.textContent = `Streak: 0 / ${SLEEP_STREAK_THRESHOLD}`;
+      }
+      sleepAlertDismissed = true;
+      sleepAlertEl.classList.remove("visible");
+    }
+
+    dismissSleepBtn.addEventListener("click", () => hideSleepWarning(false));
+    resetSleepBtn.addEventListener("click", () => hideSleepWarning(true));
 
     function escapeHtml(str) {
       return String(str)
@@ -805,6 +938,8 @@
         btn.addEventListener("click", () => {
           const clickedSid = Number(btn.getAttribute("data-sid"));
           sessionInput.value = clickedSid;
+          sleepStreakOffset = 0;
+          sleepAlertDismissed = false;
           const match = knownSessions.find((s) => Number(s.session_id) === clickedSid);
           if (match && match.subject_name) {
             subjectInput.value = match.subject_name;
@@ -844,6 +979,9 @@
       keyInput.value = cleaned;
       sessionStorage.setItem("learnsense_key", cleaned);
       knownSessions = [];
+      sleepStreakOffset = 0;
+      sleepAlertDismissed = false;
+      sleepAlertEl.classList.remove("visible");
       keySessionsList.innerHTML = `<span class="status-pill">Press Refresh Now to load sessions for this key</span>`;
       clearDisplayedMetrics('Access key updated. Click "Refresh Now" to load logs for this key.');
       setStatus("Workspace key changed — press Refresh Now to sync", "Key Updated");
@@ -854,6 +992,9 @@
       keyInput.value = fresh;
       sessionStorage.setItem("learnsense_key", fresh);
       knownSessions = [];
+      sleepStreakOffset = 0;
+      sleepAlertDismissed = false;
+      sleepAlertEl.classList.remove("visible");
       keySessionsList.innerHTML = `<span class="status-pill">New key active — click Start Session to create Session #1+</span>`;
       clearDisplayedMetrics('New unique key generated. Click "Start Session" to begin.');
       setStatus("Session: — | New Unique Key Generated", "New Key");
@@ -915,6 +1056,7 @@
       document.getElementById("att-val").textContent = "0";
       document.getElementById("dis-val").textContent = "0";
       document.getElementById("slp-val").textContent = "0";
+      sleepStreakHintEl.textContent = `Streak: 0 / ${SLEEP_STREAK_THRESHOLD}`;
       document.getElementById("strip-avg-score").textContent = "0.0%";
       document.getElementById("strip-samples").textContent = "0";
       document.getElementById("strip-state").textContent = "—";
@@ -962,6 +1104,9 @@
 
         if (!newId) throw new Error("Missing session_id in response");
         sessionInput.value = newId;
+        sleepStreakOffset = 0;
+        sleepAlertDismissed = false;
+        sleepAlertEl.classList.remove("visible");
         if (created.subject_name) subjectInput.value = created.subject_name;
         upsertKnownSession(created);
         renderKeySessionChips();
@@ -1116,6 +1261,7 @@
 
         renderChart(activeSeries);
         renderTable(activeSeries);
+        evaluateSleepingStreak(activeSeries, sid);
 
         let sessionLabel = `Session #${sid}`;
         let badgeVariant = "live";
