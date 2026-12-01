@@ -56,7 +56,7 @@ else:
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
-KEY_LEASE_SECONDS = max(30, int(os.environ.get("KEY_LEASE_SECONDS", "90")))
+KEY_LEASE_SECONDS = max(30, int(os.environ.get("KEY_LEASE_SECONDS", "120")))
 
 
 class WorkspaceCredential(Base):
@@ -75,7 +75,7 @@ class StudySession(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     key_hash = Column(String(64), nullable=False, index=True, default="")
-    subject_name = Column(String(120), nullable=False, default="General Lecture")
+    subject_name = Column(String(120), nullable=False, default="Period 1")
     started_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
     ended_at = Column(DateTime(timezone=True), nullable=True)
     is_active = Column(Boolean, nullable=False, default=True)
@@ -131,7 +131,7 @@ class KeyAuthResponse(BaseModel):
 
 
 class SessionStartRequest(BaseModel):
-    subject_name: str = Field(default="General Lecture", min_length=1, max_length=120)
+    subject_name: str = Field(default="Period 1", min_length=1, max_length=120)
 
 
 class SessionUpdateRequest(BaseModel):
@@ -201,12 +201,12 @@ class WorkspaceStatsResponse(BaseModel):
 
 # --- FastAPI App ---
 
-app = FastAPI(title="LearnSense API", version="1.5.0")
+app = FastAPI(title="LearnSense API", version="1.6.0")
 
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -265,26 +265,23 @@ def require_workspace_key(
     cred = db.query(WorkspaceCredential).filter(WorkspaceCredential.key_hash == key_hash).first()
 
     if cred is None:
-        # First-time unregistered key: claim single-holder lease if no holder token is needed yet
-        token = (x_holder_token or "").strip() or secrets.token_urlsafe(24)
-        cred = WorkspaceCredential(
-            key_hash=key_hash,
-            username="default",
-            password_hash="",
-            active_holder_token=token,
-            last_seen_at=now,
-            updated_at=now,
+        raise HTTPException(
+            status_code=401,
+            detail="This access key is not registered yet. Sign in with a username and password first.",
         )
-        db.add(cred)
-        db.commit()
-        return key_hash
+
+    if not cred.password_hash:
+        raise HTTPException(
+            status_code=401,
+            detail="Classroom password not configured for this access key. Sign in on the login page first.",
+        )
 
     if cred.active_holder_token and not _is_lease_expired(cred.last_seen_at, now):
         provided_token = (x_holder_token or "").strip()
         if not provided_token or not hmac.compare_digest(provided_token, cred.active_holder_token):
             raise HTTPException(
                 status_code=409,
-                detail="This access key is already in use by another person. Please change your access key.",
+                detail="This classroom access key is already active on another device. Please change your access key.",
             )
 
     if x_holder_token and x_holder_token.strip():
@@ -360,7 +357,7 @@ def _get_owned_session(db: Session, session_id: int, key_hash: str) -> StudySess
         .first()
     )
     if not study_session:
-        raise HTTPException(status_code=404, detail=f"Session {session_id} not found for this access key")
+        raise HTTPException(status_code=404, detail=f"Session {session_id} not found for this classroom access key")
     return study_session
 
 
@@ -395,7 +392,7 @@ def authenticate_workspace(payload: KeyAuthRequest, db: Session = Depends(get_db
             authenticated=True,
             holder_token=token,
             username=username,
-            message="Classroom credentials registered and access key claimed.",
+            message="Classroom credentials registered and unique access key claimed.",
         )
 
     if not cred.password_hash:
@@ -416,7 +413,7 @@ def authenticate_workspace(payload: KeyAuthRequest, db: Session = Depends(get_db
     if cred.username.lower() != username.lower() or not verify_password(password, cred.password_hash):
         raise HTTPException(
             status_code=401,
-            detail="Invalid username or password for this access key.",
+            detail="Invalid username or password for this classroom access key.",
         )
 
     existing_token = (payload.holder_token or "").strip()
@@ -430,7 +427,11 @@ def authenticate_workspace(payload: KeyAuthRequest, db: Session = Depends(get_db
             detail="Another user is currently active with this access key. Change your access key or wait for them to release it.",
         )
 
-    token = existing_token if existing_token and cred.active_holder_token and hmac.compare_digest(existing_token, cred.active_holder_token) else secrets.token_urlsafe(24)
+    token = (
+        existing_token
+        if existing_token and cred.active_holder_token and hmac.compare_digest(existing_token, cred.active_holder_token)
+        else secrets.token_urlsafe(24)
+    )
     cred.active_holder_token = token
     cred.last_seen_at = now
     cred.updated_at = now
@@ -440,7 +441,7 @@ def authenticate_workspace(payload: KeyAuthRequest, db: Session = Depends(get_db
         authenticated=True,
         holder_token=token,
         username=cred.username,
-        message="Authenticated for shared classroom access key.",
+        message="Authenticated for classroom workspace.",
     )
 
 
@@ -503,7 +504,7 @@ def get_workspace_stats(
 
 @app.get("/api/sessions", response_model=List[SessionResponse])
 def list_sessions(
-    limit: int = Query(default=30, ge=1, le=100),
+    limit: int = Query(default=50, ge=1, le=200),
     key_hash: str = Depends(require_workspace_key),
     db: Session = Depends(get_db),
 ):
@@ -533,9 +534,13 @@ def start_session(
     key_hash: str = Depends(require_workspace_key),
     db: Session = Depends(get_db),
 ):
+    existing_count = db.query(func.count(StudySession.id)).filter(StudySession.key_hash == key_hash).scalar() or 0
+    default_period_name = f"Period {int(existing_count) + 1}"
+    cleaned_name = payload.subject_name.strip() or default_period_name
+
     new_session = StudySession(
         key_hash=key_hash,
-        subject_name=payload.subject_name.strip() or "General Lecture",
+        subject_name=cleaned_name,
         started_at=datetime.now(timezone.utc),
         is_active=True,
     )
@@ -709,7 +714,7 @@ async def log_metrics_from_frame(
 
 @app.get("/api/metrics/latest", response_model=List[MetricLogResponse])
 def get_latest_metrics(
-    limit: int = Query(default=20, ge=1, le=200),
+    limit: int = Query(default=50, ge=1, le=200),
     key_hash: str = Depends(require_workspace_key),
     db: Session = Depends(get_db),
 ):

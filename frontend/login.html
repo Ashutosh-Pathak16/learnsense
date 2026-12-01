@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LearnSense — Workspace Login</title>
+  <title>LearnSense — Classroom &amp; Period Login</title>
   <style>
     :root {
       --bg: #f6f4ef;
@@ -45,7 +45,7 @@
 
     .login-shell {
       width: 100%;
-      max-width: 800px;
+      max-width: 820px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -243,7 +243,7 @@
     .note {
       font-size: 0.8rem;
       color: var(--muted);
-      max-width: 480px;
+      max-width: 500px;
     }
   </style>
 </head>
@@ -253,9 +253,9 @@
       <div>
         <div class="brand">
           <span class="dot" aria-hidden="true"></span>
-          <h1>LearnSense Workspace Login</h1>
+          <h1>LearnSense Classroom Login</h1>
         </div>
-        <p class="subtitle">Choose your mode, set your classroom/study credentials, and claim your access key.</p>
+        <p class="subtitle">Each classroom uses a unique access key, username, and password to record 10+ period sessions independently.</p>
       </div>
       <a href="index.html" style="font-size: 0.85rem; color: var(--blue); font-weight: 600; text-decoration: none;">Dashboard →</a>
     </div>
@@ -264,46 +264,46 @@
 
     <div class="mode-grid" role="radiogroup" aria-label="Select LearnSense Mode">
       <button type="button" class="mode-card selected" id="mode-classroom" data-mode="classroom">
-        <span class="mode-tag">Instructor / Shared Room</span>
+        <span class="mode-tag">School / College Room</span>
         <h2>Classroom / Teacher Mode</h2>
-        <p>Share a classroom access key using a username and password so only authorized teachers/screens can access it.</p>
+        <p>Dedicated classroom workspace where each period (Period 1 through Period 10+) starts a new isolated session.</p>
       </button>
 
       <button type="button" class="mode-card" id="mode-study" data-mode="study">
         <span class="mode-tag">Personal / Self-Paced</span>
         <h2>Focus / Study Tracker Mode</h2>
-        <p>Track personal study blocks, focus consistency, distraction logs, and 4-sample drowsiness alerts.</p>
+        <p>Track solo study blocks, focus consistency, and 4-consecutive-sleeping drowsiness alerts under a private key.</p>
       </button>
     </div>
 
     <div class="form-grid">
       <div class="field">
-        <label for="username-input" id="username-label">Classroom / User Username</label>
-        <input id="username-input" type="text" maxlength="80" placeholder="e.g., cs101_room" />
+        <label for="workspace-key-input" id="workspace-key-label">Unique Classroom Access Key</label>
+        <div class="key-row">
+          <input id="workspace-key-input" type="text" maxlength="200" placeholder="e.g., room_101_key" />
+          <button type="button" class="ghost" id="gen-key-btn">New Key</button>
+        </div>
       </div>
 
       <div class="field">
-        <label for="password-input" id="password-label">Access Key Password</label>
+        <label for="username-input" id="username-label">Classroom Username</label>
+        <input id="username-input" type="text" maxlength="80" placeholder="e.g., class_10a" />
+      </div>
+
+      <div class="field">
+        <label for="password-input" id="password-label">Classroom Password</label>
         <input id="password-input" type="password" maxlength="128" placeholder="Min 4 characters" />
       </div>
 
       <div class="field">
-        <label for="default-subject-input" id="default-subject-label">Default Lecture / Session Name</label>
-        <input id="default-subject-input" type="text" maxlength="120" placeholder="e.g., Data Structures Lecture" />
-      </div>
-
-      <div class="field">
-        <label for="workspace-key-input">Access Key (Workspace ID)</label>
-        <div class="key-row">
-          <input id="workspace-key-input" type="text" maxlength="200" placeholder="Auto key" />
-          <button type="button" class="ghost" id="gen-key-btn">New Key</button>
-        </div>
+        <label for="default-subject-input" id="default-subject-label">First Period / Session Name</label>
+        <input id="default-subject-input" type="text" maxlength="120" placeholder="e.g., Period 1 - Mathematics" />
       </div>
     </div>
 
     <div class="actions">
-      <p class="note">Only one active holder can use an access key at a time. Anyone without the classroom password is blocked, and any second user on the same key is asked to change their access key.</p>
-      <button type="button" id="enter-btn">Sign In &amp; Open Dashboard</button>
+      <p class="note">Give each classroom its own unique Access Key + Username + Password. Inside the dashboard, click <strong>Next Period</strong> or <strong>Start Session</strong> every period to log 10+ periods without affecting other classes.</p>
+      <button type="button" id="enter-btn">Sign In &amp; Open Classroom</button>
     </div>
   </div>
 
@@ -312,6 +312,7 @@
 
     const classroomCard = document.getElementById("mode-classroom");
     const studyCard = document.getElementById("mode-study");
+    const workspaceKeyLabel = document.getElementById("workspace-key-label");
     const usernameInput = document.getElementById("username-input");
     const usernameLabel = document.getElementById("username-label");
     const passwordInput = document.getElementById("password-input");
@@ -335,10 +336,11 @@
     }
 
     function generateKey() {
+      const prefix = selectedMode === "study" ? "study" : "room";
       if (window.crypto && typeof window.crypto.randomUUID === "function") {
-        return `ls_${window.crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+        return `${prefix}_${window.crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
       }
-      return `ls_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+      return `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36)}`;
     }
 
     function applyModeUi(mode) {
@@ -347,18 +349,20 @@
       studyCard.classList.toggle("selected", selectedMode === "study");
 
       if (selectedMode === "study") {
+        workspaceKeyLabel.textContent = "Unique Study Access Key";
         usernameLabel.textContent = "Learner Username";
-        usernameInput.placeholder = "e.g., aarav_study";
-        defaultSubjectLabel.textContent = "Default Study Block Name";
-        if (!defaultSubjectInput.value.trim() || defaultSubjectInput.value.trim() === "General Lecture") {
-          defaultSubjectInput.value = "Deep Study Block";
+        usernameInput.placeholder = "e.g., student_01";
+        defaultSubjectLabel.textContent = "First Study Block Name";
+        if (!defaultSubjectInput.value.trim() || defaultSubjectInput.value.trim().startsWith("Period ")) {
+          defaultSubjectInput.value = "Study Block 1";
         }
       } else {
+        workspaceKeyLabel.textContent = "Unique Classroom Access Key";
         usernameLabel.textContent = "Classroom Username";
-        usernameInput.placeholder = "e.g., cs101_room";
-        defaultSubjectLabel.textContent = "Default Lecture / Session Name";
-        if (!defaultSubjectInput.value.trim() || defaultSubjectInput.value.trim() === "Deep Study Block") {
-          defaultSubjectInput.value = "General Lecture";
+        usernameInput.placeholder = "e.g., class_10a";
+        defaultSubjectLabel.textContent = "First Period / Session Name";
+        if (!defaultSubjectInput.value.trim() || defaultSubjectInput.value.trim() === "Study Block 1") {
+          defaultSubjectInput.value = "Period 1";
         }
       }
     }
@@ -368,7 +372,7 @@
     usernameInput.value = (sessionStorage.getItem("learnsense_user_name") || "").trim();
     defaultSubjectInput.value =
       (sessionStorage.getItem("learnsense_default_subject") || "").trim() ||
-      (selectedMode === "study" ? "Deep Study Block" : "General Lecture");
+      (selectedMode === "study" ? "Study Block 1" : "Period 1");
     applyModeUi(selectedMode);
 
     classroomCard.addEventListener("click", () => applyModeUi("classroom"));
@@ -386,18 +390,18 @@
       const cleanedPassword = passwordInput.value;
       const cleanedSubject =
         defaultSubjectInput.value.trim() ||
-        (selectedMode === "study" ? "Deep Study Block" : "General Lecture");
+        (selectedMode === "study" ? "Study Block 1" : "Period 1");
 
       if (!cleanedKey || cleanedKey.length < 4) {
-        showLoginError("Please enter an Access Key of at least 4 characters or click New Key.");
+        showLoginError("Please enter a unique Access Key of at least 4 characters or click New Key.");
         return;
       }
       if (!cleanedUser || cleanedUser.length < 2) {
-        showLoginError("Please enter a username (at least 2 characters).");
+        showLoginError("Please enter a classroom/user username (at least 2 characters).");
         return;
       }
       if (!cleanedPassword || cleanedPassword.length < 4) {
-        showLoginError("Please enter the classroom/key password (at least 4 characters).");
+        showLoginError("Please enter a password (at least 4 characters) to protect this access key.");
         return;
       }
 
@@ -424,7 +428,7 @@
         if (!res.ok) {
           if (res.status === 409) {
             showLoginError(
-              `${data.detail || "This access key is already in use by another person."} Click "New Key" to change your access key.`
+              `${data.detail || "This access key is already in use."} Click "New Key" to assign a unique key to this classroom.`
             );
           } else {
             showLoginError(data.detail || `Authentication failed (HTTP ${res.status}).`);
@@ -445,7 +449,7 @@
       } finally {
         clearTimeout(timeoutId);
         enterBtn.disabled = false;
-        enterBtn.textContent = "Sign In & Open Dashboard";
+        enterBtn.textContent = "Sign In & Open Classroom";
       }
     });
   </script>

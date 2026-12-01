@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LearnSense — Live Attention Dashboard</title>
+  <title>LearnSense — Classroom &amp; Period Dashboard</title>
   <style>
     :root {
       --bg: #f6f4ef;
@@ -229,6 +229,11 @@
 
     button.secondary {
       background: var(--green);
+      color: #ffffff;
+    }
+
+    button.info-btn {
+      background: var(--blue);
       color: #ffffff;
     }
 
@@ -597,8 +602,8 @@
       </div>
 
       <div class="header-actions">
-        <button id="switch-mode-btn" class="ghost" type="button" title="Open Login / Mode Selector">Switch Mode</button>
-        <button id="export-csv-btn" class="ghost" type="button" title="Download CSV for current session">Export CSV</button>
+        <button id="switch-mode-btn" class="ghost" type="button" title="Open Login / Mode Selector">Switch Class / Login</button>
+        <button id="export-csv-btn" class="ghost" type="button" title="Download CSV for current period session">Export CSV</button>
         <button id="refresh-btn" type="button">Refresh Now</button>
         <button id="clear-view-btn" class="ghost" type="button">Clear View</button>
       </div>
@@ -606,19 +611,20 @@
 
     <div class="toolbar">
       <div class="control-group">
-        <label for="key-input" class="field-label">Access Key</label>
-        <input id="key-input" type="text" placeholder="Auto key" style="width: 175px;" />
-        <button id="copy-key-btn" class="ghost" type="button" title="Copy access key">Copy Key</button>
-        <button id="new-key-btn" class="ghost" type="button" title="Generate a fresh unique key">New Key</button>
+        <label for="key-input" class="field-label">Class Access Key</label>
+        <input id="key-input" type="text" placeholder="Unique classroom key" style="width: 175px;" />
+        <button id="copy-key-btn" class="ghost" type="button" title="Copy classroom access key">Copy Key</button>
+        <button id="new-key-btn" class="ghost" type="button" title="Generate a fresh unique classroom key">New Key</button>
       </div>
 
       <div class="control-group">
-        <label for="subject-input" id="subject-label" class="field-label">Lecture Name</label>
-        <input id="subject-input" type="text" maxlength="120" placeholder="e.g., CS101 Lecture" style="width: 175px;" />
+        <label for="subject-input" id="subject-label" class="field-label">Period Name</label>
+        <input id="subject-input" type="text" maxlength="120" placeholder="e.g., Period 1 - Math" style="width: 175px;" />
         <label for="session-input" class="field-label">ID</label>
         <input id="session-input" type="number" min="1" value="1" style="width: 72px;" />
-        <button id="start-session-btn" class="secondary" type="button">Start Session</button>
-        <button id="end-session-btn" class="danger" type="button">End Session</button>
+        <button id="start-session-btn" class="secondary" type="button">Start Period</button>
+        <button id="next-period-btn" class="info-btn" type="button" title="End current period and start the next period session">Next Period</button>
+        <button id="end-session-btn" class="danger" type="button">End Period</button>
       </div>
 
       <div class="control-group">
@@ -632,27 +638,27 @@
     </div>
 
     <div class="session-bar">
-      <span class="status-pill"><strong>Sessions for current key:</strong></span>
+      <span class="status-pill"><strong>Periods / Sessions in this classroom:</strong></span>
       <div id="key-sessions-list" class="session-chips-wrap">
-        <span class="status-pill">None shown yet (press Refresh Now or Start Session)</span>
+        <span class="status-pill">None shown yet (press Refresh Now or Start Period)</span>
       </div>
     </div>
 
     <div class="analytics-strip">
       <div class="mini-stat">
-        <span>Session Avg Score</span>
+        <span>Period Avg Score</span>
         <strong id="strip-avg-score" class="blue">0.0%</strong>
       </div>
       <div class="mini-stat">
-        <span>Samples Recorded</span>
+        <span>Period Samples</span>
         <strong id="strip-samples">0</strong>
       </div>
       <div class="mini-stat">
-        <span>Key Sessions</span>
+        <span>Periods Logged</span>
         <strong id="strip-key-sessions">0</strong>
       </div>
       <div class="mini-stat">
-        <span>Session State</span>
+        <span>Period State</span>
         <strong id="strip-state">—</strong>
       </div>
     </div>
@@ -672,23 +678,23 @@
       <div class="panel">
         <div class="panel-header">
           <h2 id="snapshot-heading">Class Engagement Snapshot</h2>
-          <span class="panel-sub">Latest sample for selected session</span>
+          <span class="panel-sub">Latest sample for selected period session</span>
         </div>
         <div class="grid">
           <div class="card">
             <div class="label">Attention Score</div>
             <div id="score-val" class="value blue">0.0%</div>
-            <div id="score-hint" class="hint">Class engagement rate</div>
+            <div id="score-hint" class="hint">Period engagement rate</div>
           </div>
           <div class="card">
             <div class="label">Faces Detected</div>
             <div id="total-val" class="value">0</div>
-            <div id="faces-hint" class="hint">Visible participants</div>
+            <div id="faces-hint" class="hint">Visible students</div>
           </div>
           <div class="card">
             <div class="label">Attentive</div>
             <div id="att-val" class="value green">0</div>
-            <div class="hint">Focused on session</div>
+            <div class="hint">Focused in period</div>
           </div>
           <div class="card">
             <div class="label">Distracted</div>
@@ -719,7 +725,7 @@
     <div class="panel" style="margin-top: 20px;">
       <div class="panel-header">
         <h2>Attention Score Trend</h2>
-        <span class="panel-sub">Recent samples (0% – 100%)</span>
+        <span class="panel-sub">Recent samples in selected period (0% – 100%)</span>
       </div>
       <svg id="chart" viewBox="0 0 800 200" preserveAspectRatio="none">
         <line x1="0" y1="50" x2="800" y2="50" stroke="#e2ddd2" stroke-dasharray="4" />
@@ -732,14 +738,14 @@
     <div class="panel">
       <div class="panel-header">
         <h2>Recent Metric Logs</h2>
-        <span class="panel-sub">Up to 12 most recent entries</span>
+        <span class="panel-sub">Up to 12 most recent entries in selected period</span>
       </div>
       <div class="table-wrap">
         <table>
           <thead>
             <tr>
               <th>Time</th>
-              <th>Session</th>
+              <th>Period / Session</th>
               <th>Faces</th>
               <th>Attentive</th>
               <th>Distracted</th>
@@ -763,7 +769,7 @@
     const activeUserName = (sessionStorage.getItem("learnsense_user_name") || "").trim();
     const defaultSubjectName =
       (sessionStorage.getItem("learnsense_default_subject") || "").trim() ||
-      (activeMode === "study" ? "Deep Study Block" : "General Lecture");
+      (activeMode === "study" ? "Study Block 1" : "Period 1");
 
     const dashboardTitleEl = document.getElementById("dashboard-title");
     const modePillEl = document.getElementById("mode-pill");
@@ -781,6 +787,7 @@
     const sessionInput = document.getElementById("session-input");
     const keySessionsList = document.getElementById("key-sessions-list");
     const startSessionBtn = document.getElementById("start-session-btn");
+    const nextPeriodBtn = document.getElementById("next-period-btn");
     const endSessionBtn = document.getElementById("end-session-btn");
     const exportCsvBtn = document.getElementById("export-csv-btn");
     const camDeviceSelect = document.getElementById("cam-device-select");
@@ -813,25 +820,36 @@
         dashboardTitleEl.textContent = "LearnSense Focus Tracker";
         modePillEl.textContent = `Focus / Study${suffix}`;
         subjectLabelEl.textContent = "Study Block";
-        subjectInput.placeholder = "e.g., Deep Study Block";
+        subjectInput.placeholder = "e.g., Study Block 1";
         camHeadingEl.textContent = "Study Camera Feed";
         snapshotHeadingEl.textContent = "Focus Snapshot";
         scoreHintEl.textContent = "Personal focus score";
         facesHintEl.textContent = "Detected in frame";
+        startSessionBtn.textContent = "Start Block";
+        nextPeriodBtn.textContent = "Next Block";
+        endSessionBtn.textContent = "End Block";
       } else {
         dashboardTitleEl.textContent = "LearnSense Classroom Dashboard";
         modePillEl.textContent = `Classroom / Teacher${suffix}`;
-        subjectLabelEl.textContent = "Lecture Name";
-        subjectInput.placeholder = "e.g., CS101 Lecture";
+        subjectLabelEl.textContent = "Period Name";
+        subjectInput.placeholder = "e.g., Period 1 - Math";
         camHeadingEl.textContent = "Classroom Camera Feed";
         snapshotHeadingEl.textContent = "Class Engagement Snapshot";
-        scoreHintEl.textContent = "Class engagement rate";
-        facesHintEl.textContent = "Visible participants";
+        scoreHintEl.textContent = "Period engagement rate";
+        facesHintEl.textContent = "Visible students";
+        startSessionBtn.textContent = "Start Period";
+        nextPeriodBtn.textContent = "Next Period";
+        endSessionBtn.textContent = "End Period";
       }
       subjectInput.value = defaultSubjectName;
     }
 
     configureModeCopy();
+
+    function suggestNextPeriodName() {
+      const nextNum = knownSessions.length + 1;
+      return activeMode === "study" ? `Study Block ${nextNum}` : `Period ${nextNum}`;
+    }
 
     async function releaseCurrentKeyOnExit() {
       const key = keyInput.value.trim();
@@ -890,9 +908,7 @@
         sleepAlertTitleEl.textContent =
           `Sleeping Warning: ${effectiveStreak} Consecutive Sleeping Samples`;
         sleepAlertDetailEl.textContent =
-          activeMode === "study"
-            ? `Study session #${sid} shows ${effectiveStreak} consecutive drowsy/sleeping detections. Time to stretch or take a short break.`
-            : `Classroom session #${sid} shows ${effectiveStreak} consecutive sleeping/drowsy detections. Consider a quick classroom check-in or break.`;
+          `Period session #${sid} shows ${effectiveStreak} consecutive sleeping/drowsy detections. Consider a quick check-in or short break.`;
         if (!sleepAlertDismissed) {
           sleepAlertEl.classList.add("visible");
           if (!sleepWarningActive) {
@@ -969,10 +985,11 @@
     }
 
     function generateBrowserKey() {
+      const prefix = activeMode === "study" ? "study" : "room";
       if (window.crypto && typeof window.crypto.randomUUID === "function") {
-        return `ls_${window.crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+        return `${prefix}_${window.crypto.randomUUID().replace(/-/g, "").slice(0, 12)}`;
       }
-      return `ls_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+      return `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36)}`;
     }
 
     function upsertKnownSession(sessObj) {
@@ -997,7 +1014,7 @@
       const currentSid = parseInt(sessionInput.value, 10) || 1;
       document.getElementById("strip-key-sessions").textContent = String(knownSessions.length);
       if (!knownSessions.length) {
-        keySessionsList.innerHTML = `<span class="status-pill">No sessions recorded yet for this key</span>`;
+        keySessionsList.innerHTML = `<span class="status-pill">No periods recorded yet for this classroom key</span>`;
         return;
       }
 
@@ -1060,9 +1077,9 @@
       sleepStreakOffset = 0;
       sleepAlertDismissed = false;
       sleepAlertEl.classList.remove("visible");
-      keySessionsList.innerHTML = `<span class="status-pill">Press Refresh Now to load sessions for this key</span>`;
-      clearDisplayedMetrics('Access key updated. Click "Refresh Now" to load logs for this key.');
-      setStatus("Workspace key changed — press Refresh Now to sync", "Key Updated");
+      keySessionsList.innerHTML = `<span class="status-pill">Sign in via Switch Class / Login or press Refresh Now</span>`;
+      clearDisplayedMetrics('Classroom key changed. Sign in with its credentials or click "Refresh Now".');
+      setStatus("Classroom key changed — verify credentials or press Refresh Now", "Key Updated");
     });
 
     newKeyBtn.addEventListener("click", async () => {
@@ -1075,9 +1092,9 @@
       sleepStreakOffset = 0;
       sleepAlertDismissed = false;
       sleepAlertEl.classList.remove("visible");
-      keySessionsList.innerHTML = `<span class="status-pill">New key active — click Start Session to create Session #1+</span>`;
-      clearDisplayedMetrics('New unique key generated. Click "Start Session" to begin.');
-      setStatus("Session: — | New Unique Key Generated", "New Key");
+      keySessionsList.innerHTML = `<span class="status-pill">New unique classroom key generated — register via Switch Class / Login</span>`;
+      clearDisplayedMetrics('New unique classroom key generated. Open "Switch Class / Login" to set its username and password.');
+      setStatus("Session: — | New Unique Classroom Key Generated", "New Key");
     });
 
     function authHeaders() {
@@ -1092,12 +1109,13 @@
     async function handleApiResponse(res) {
       if (res.status === 409) {
         const errBody = await res.json().catch(() => ({}));
-        const msg = errBody.detail || "This access key is already in use by another person. Please change your access key.";
-        setStatus(`${msg} Click "New Key" or "Switch Mode" to change access key.`, "Key In Use (409)", "warn");
+        const msg = errBody.detail || "This access key is already active on another device. Please change your access key.";
+        setStatus(`${msg} Click "New Key" or "Switch Class / Login".`, "Key In Use (409)", "warn");
         throw new Error(msg);
       }
       if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
+        const errBody = await res.json().catch(() => ({}));
+        throw new Error(errBody.detail || `HTTP ${res.status}`);
       }
       return res;
     }
@@ -1117,7 +1135,7 @@
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = `learnsense_${activeMode}_session_${sid}.csv`;
+        link.download = `learnsense_${activeMode}_period_${sid}.csv`;
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -1169,17 +1187,15 @@
       setStatus(`Session #${sid} | Status: View Cleared (Local Only)`, "Cleared");
     }
 
-    async function startNewSession() {
-      let chosenName = subjectInput.value.trim();
+    async function startNewSession(customName = null) {
+      let chosenName = typeof customName === "string" ? customName.trim() : subjectInput.value.trim();
       if (!chosenName) {
-        const prompted = window.prompt("Enter a name for this session:", defaultSubjectName);
-        if (prompted === null) return;
-        chosenName = prompted.trim() || defaultSubjectName;
+        chosenName = suggestNextPeriodName();
         subjectInput.value = chosenName;
       }
 
       startSessionBtn.disabled = true;
-      startSessionBtn.textContent = "Starting...";
+      nextPeriodBtn.disabled = true;
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
@@ -1211,11 +1227,11 @@
       } catch (err) {
         const sid = parseInt(sessionInput.value, 10) || 1;
         const reason = err.name === "AbortError" ? "Request timed out" : err.message;
-        setStatus(`Session #${sid} | Start Session Failed (${reason})`, "Error", "error");
+        setStatus(`Session #${sid} | Start Period Failed (${reason})`, "Error", "error");
       } finally {
         clearTimeout(timeoutId);
         startSessionBtn.disabled = false;
-        startSessionBtn.textContent = "Start Session";
+        nextPeriodBtn.disabled = false;
       }
     }
 
@@ -1224,8 +1240,6 @@
       if (!sid || sid < 1) return;
 
       endSessionBtn.disabled = true;
-      endSessionBtn.textContent = "Ending...";
-
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
 
@@ -1246,12 +1260,29 @@
         await pollDashboard();
       } catch (err) {
         const reason = err.name === "AbortError" ? "Request timed out" : err.message;
-        setStatus(`Session #${sid} | End Session Failed (${reason})`, "Error", "error");
+        setStatus(`Session #${sid} | End Period Failed (${reason})`, "Error", "error");
       } finally {
         clearTimeout(timeoutId);
         endSessionBtn.disabled = false;
-        endSessionBtn.textContent = "End Session";
       }
+    }
+
+    async function startNextPeriod() {
+      const sid = parseInt(sessionInput.value, 10);
+      if (sid && sid >= 1) {
+        try {
+          await fetch(`${API_BASE}/api/sessions/${sid}/end`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              ...authHeaders(),
+            },
+          });
+        } catch (_) {}
+      }
+      const nextName = suggestNextPeriodName();
+      subjectInput.value = nextName;
+      await startNewSession(nextName);
     }
 
     function renderChart(logs) {
@@ -1273,7 +1304,7 @@
     function renderTable(logs) {
       const tbody = document.getElementById("logs-body");
       if (!logs || logs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="color: var(--muted);">No logs recorded yet.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" style="color: var(--muted);">No logs recorded yet for this period.</td></tr>`;
         return;
       }
       const newestFirst = [...logs].reverse().slice(0, 12);
@@ -1313,44 +1344,29 @@
       try {
         const headers = authHeaders();
 
-        try {
-          const sessRes = await fetch(`${API_BASE}/api/sessions?limit=30`, {
-            headers,
-            signal: controller.signal,
-          });
-          if (sessRes.status === 409) {
-            await handleApiResponse(sessRes);
-          }
-          if (sessRes.ok) {
-            const sessionsData = await sessRes.json();
-            if (Array.isArray(sessionsData)) {
-              knownSessions = [];
-              sessionsData.forEach(upsertKnownSession);
-              renderKeySessionChips();
-            }
-          }
-        } catch (err) {
-          if (String(err.message || "").includes("already in use")) throw err;
+        const rawSess = await fetch(`${API_BASE}/api/sessions?limit=50`, {
+          headers,
+          signal: controller.signal,
+        });
+        const sessRes = await handleApiResponse(rawSess);
+        const sessionsData = await sessRes.json();
+        if (Array.isArray(sessionsData)) {
+          knownSessions = [];
+          sessionsData.forEach(upsertKnownSession);
+          renderKeySessionChips();
         }
 
-        const rawLatest = await fetch(`${API_BASE}/api/metrics/latest?limit=50`, {
+        const rawLatest = await fetch(`${API_BASE}/api/metrics/latest?limit=100`, {
           headers,
           signal: controller.signal,
         });
         const latestRes = await handleApiResponse(rawLatest);
         const latestLogs = await latestRes.json();
 
-        const discoveredIds = Array.from(
-          new Set(latestLogs.map((r) => Number(r.session_id)).filter((n) => !Number.isNaN(n)))
-        );
-        discoveredIds.forEach((id) => upsertKnownSession({ session_id: id }));
-        renderKeySessionChips();
+        const filtered = latestLogs.filter(r => Number(r.session_id) === sid);
 
-        const filtered = latestLogs.filter(r => r.session_id === sid);
-        const activeSeries = filtered.length > 0 ? filtered : latestLogs;
-
-        if (activeSeries.length > 0) {
-          const latest = activeSeries[activeSeries.length - 1];
+        if (filtered.length > 0) {
+          const latest = filtered[filtered.length - 1];
           document.getElementById("score-val").textContent = `${Number(latest.avg_attention_score).toFixed(1)}%`;
           document.getElementById("total-val").textContent = latest.total_faces;
           document.getElementById("att-val").textContent = latest.attentive_count;
@@ -1358,12 +1374,12 @@
           document.getElementById("slp-val").textContent = latest.sleeping_count;
           updateCompositionBar(latest.attentive_count, latest.distracted_count, latest.sleeping_count);
         } else {
-          clearDisplayedMetrics("No logs recorded yet for this key.");
+          clearDisplayedMetrics("No logs recorded yet for this period session.");
         }
 
-        renderChart(activeSeries);
-        renderTable(activeSeries);
-        evaluateSleepingStreak(activeSeries, sid);
+        renderChart(filtered);
+        renderTable(filtered);
+        evaluateSleepingStreak(filtered, sid);
 
         let sessionLabel = `Session #${sid}`;
         let badgeVariant = "live";
@@ -1381,7 +1397,7 @@
             if (sum.subject_name) subjectInput.value = sum.subject_name;
             const stateText = sum.is_active ? "Active" : "Ended";
             document.getElementById("strip-avg-score").textContent = `${Number(sum.avg_attention_score).toFixed(1)}%`;
-            document.getElementById("strip-samples").textContent = String(sum.total_samples ?? activeSeries.length);
+            document.getElementById("strip-samples").textContent = String(sum.total_samples ?? filtered.length);
             document.getElementById("strip-state").textContent = stateText;
             if (!sum.is_active) {
               badgeVariant = "warn";
@@ -1393,9 +1409,9 @@
 
         setStatus(`${sessionLabel} | Status: ${badgeText}`, badgeText, badgeVariant);
       } catch (err) {
-        clearDisplayedMetrics("Old logs cleared. Unable to load new metric logs.");
+        clearDisplayedMetrics("Old logs cleared. Unable to load logs for this classroom key.");
         const reason = err.name === "AbortError" ? "Request timed out" : err.message;
-        setStatus(`Session #${sid} | Status: Disconnected (${reason})`, "Disconnected", "error");
+        setStatus(`Session #${sid} | Status: ${reason}`, "Disconnected", "error");
       } finally {
         clearTimeout(timeoutId);
         pollInFlight = false;
@@ -1496,7 +1512,8 @@
       }
     }
 
-    startSessionBtn.addEventListener("click", startNewSession);
+    startSessionBtn.addEventListener("click", () => startNewSession());
+    nextPeriodBtn.addEventListener("click", startNextPeriod);
     endSessionBtn.addEventListener("click", endCurrentSession);
     exportCsvBtn.addEventListener("click", exportSessionCsv);
     refreshBtn.addEventListener("click", pollDashboard);
