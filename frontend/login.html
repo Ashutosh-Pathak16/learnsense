@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LearnSense — Choose Mode & Access</title>
+  <style>
+    :root {
+      --bg: #f6f4ef;
+      --bg-subtle: #ece8df;
+      --card: #ffffff;
+      --border: #ddd7ca;
+      --border-strong: #c2b9a7;
+      --text: #14213d;
+      --muted: #5c677d;
+      --accent: #0f766e;
+      --accent-soft: rgba(15, 118, 110, 0.11);
+      --blue: #0369a1;
+      --blue-soft: rgba(3, 105, 161, 0.11);
+      --green: #15803d;
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow: 0 12px 30px -16px rgba(20, 33, 61, 0.24);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 0%, rgba(15, 118, 110, 0.1), transparent 45%),
+        radial-gradient(circle at 88% 8%, rgba(3, 105, 161, 0.08), transparent 42%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px;
+    }
+
+    .login-shell {
+      width: 100%;
+      max-width: 780px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      box-shadow: var(--shadow);
+    }
+
+    .top-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 0 4px var(--accent-soft);
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+    }
+
+    .mode-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .mode-card {
+      text-align: left;
+      background: var(--bg);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 14px;
+      padding: 18px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.12s ease;
+    }
+
+    .mode-card:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-subtle);
+      transform: translateY(-1px);
+    }
+
+    .mode-card.selected {
+      background: var(--accent-soft);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .mode-tag {
+      font-size: 0.73rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--accent);
+    }
+
+    .mode-card h2 {
+      font-size: 1.08rem;
+      font-weight: 700;
+    }
+
+    .mode-card p {
+      font-size: 0.84rem;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+    }
+
+    input {
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+    }
+
+    input:focus {
+      outline: none;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px var(--accent-soft);
+    }
+
+    .key-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .key-row input {
+      flex: 1;
+    }
+
+    button {
+      background: var(--accent);
+      color: #ffffff;
+      border: 1px solid transparent;
+      padding: 10px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: filter 0.15s ease, background-color 0.15s ease;
+    }
+
+    button:hover {
+      filter: brightness(1.06);
+    }
+
+    button.ghost {
+      background: var(--bg);
+      color: var(--text);
+      border-color: var(--border);
+    }
+
+    button.ghost:hover {
+      background: var(--bg-subtle);
+    }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      padding-top: 8px;
+      border-top: 1px solid var(--border);
+    }
+
+    .note {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="login-shell">
+    <div class="top-bar">
+      <div>
+        <div class="brand">
+          <span class="dot" aria-hidden="true"></span>
+          <h1>LearnSense Workspace Login</h1>
+        </div>
+        <p class="subtitle">Select how you want to use LearnSense before opening the live dashboard.</p>
+      </div>
+      <a href="index.html" style="font-size: 0.85rem; color: var(--blue); font-weight: 600; text-decoration: none;">Skip to Dashboard →</a>
+    </div>
+
+    <div class="mode-grid" role="radiogroup" aria-label="Select LearnSense Mode">
+      <button type="button" class="mode-card selected" id="mode-classroom" data-mode="classroom">
+        <span class="mode-tag">Instructor / Group</span>
+        <h2>Classroom / Teacher Mode</h2>
+        <p>Monitor lecture engagement, multiple faces, group attention scores, and drowsiness streaks across a class session.</p>
+      </button>
+
+      <button type="button" class="mode-card" id="mode-study" data-mode="study">
+        <span class="mode-tag">Personal / Self-Paced</span>
+        <h2>Focus / Study Tracker Mode</h2>
+        <p>Track your own study blocks, focus consistency, distraction moments, and 4-sample drowsiness alerts.</p>
+      </button>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="user-name-input" id="user-name-label">Teacher / Instructor Name</label>
+        <input id="user-name-input" type="text" maxlength="80" placeholder="e.g., Prof. Sharma" />
+      </div>
+
+      <div class="field">
+        <label for="default-subject-input" id="default-subject-label">Default Lecture / Session Name</label>
+        <input id="default-subject-input" type="text" maxlength="120" placeholder="e.g., Data Structures Lecture" />
+      </div>
+
+      <div class="field">
+        <label for="workspace-key-input">Access Key (Workspace ID)</label>
+        <div class="key-row">
+          <input id="workspace-key-input" type="text" maxlength="200" placeholder="Auto key" />
+          <button type="button" class="ghost" id="gen-key-btn">New Key</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="actions">
+      <p class="note">Devices sharing the same Access Key share sessions and logs in that workspace.</p>
+      <button type="button" id="enter-btn">Continue to Dashboard</button>
+    </div>
+  </div>
+
+  <script>
+    const classroomCard = document.getElementById("mode-classroom");
+    const studyCard = document.getElementById("mode-study");
+    const userNameInput = document.getElementById("user-name-input");
+    const userNameLabel = document.getElementById("user-name-label");
+    const defaultSubjectInput = document.getElementById("default-subject-input");
+    const defaultSubjectLabel = document.getElementById("default-subject-label");
+    const workspaceKeyInput = document.getElementById("workspace-key-input");
+    const genKeyBtn = document.getElementById("gen-key-btn");
+    const enterBtn = document.getElementById("enter-btn");
+
+    let selectedMode = sessionStorage.getItem("learnsense_mode") === "study" ? "study" : "classroom";
+
+    function generateKey() {
+      if (window.crypto && typeof window.crypto.randomUUID === "function") {
+        return `ls_${window.crypto.randomUUID().replace(/-/g, "").slice(0, 16)}`;
+      }
+      return `ls_${Math.random().toString(36).slice(2, 10)}${Date.now().toString(36)}`;
+    }
+
+    function applyModeUi(mode) {
+      selectedMode = mode === "study" ? "study" : "classroom";
+      classroomCard.classList.toggle("selected", selectedMode === "classroom");
+      studyCard.classList.toggle("selected", selectedMode === "study");
+
+      if (selectedMode === "study") {
+        userNameLabel.textContent = "Learner / Student Name";
+        userNameInput.placeholder = "e.g., Aarav";
+        defaultSubjectLabel.textContent = "Default Study Block Name";
+        if (!defaultSubjectInput.value.trim() || defaultSubjectInput.value.trim() === "General Lecture") {
+          defaultSubjectInput.value = "Deep Study Block";
+        }
+      } else {
+        userNameLabel.textContent = "Teacher / Instructor Name";
+        userNameInput.placeholder = "e.g., Prof. Sharma";
+        defaultSubjectLabel.textContent = "Default Lecture / Session Name";
+        if (!defaultSubjectInput.value.trim() || defaultSubjectInput.value.trim() === "Deep Study Block") {
+          defaultSubjectInput.value = "General Lecture";
+        }
+      }
+    }
+
+    const existingKey = (sessionStorage.getItem("learnsense_key") || "").trim();
+    workspaceKeyInput.value = existingKey || generateKey();
+    userNameInput.value = (sessionStorage.getItem("learnsense_user_name") || "").trim();
+    defaultSubjectInput.value =
+      (sessionStorage.getItem("learnsense_default_subject") || "").trim() ||
+      (selectedMode === "study" ? "Deep Study Block" : "General Lecture");
+    applyModeUi(selectedMode);
+
+    classroomCard.addEventListener("click", () => applyModeUi("classroom"));
+    studyCard.addEventListener("click", () => applyModeUi("study"));
+
+    genKeyBtn.addEventListener("click", () => {
+      workspaceKeyInput.value = generateKey();
+    });
+
+    enterBtn.addEventListener("click", () => {
+      const cleanedKey = workspaceKeyInput.value.trim() || generateKey();
+      const cleanedSubject =
+        defaultSubjectInput.value.trim() ||
+        (selectedMode === "study" ? "Deep Study Block" : "General Lecture");
+      const cleanedUser = userNameInput.value.trim();
+
+      sessionStorage.setItem("learnsense_mode", selectedMode);
+      sessionStorage.setItem("learnsense_key", cleanedKey);
+      sessionStorage.setItem("learnsense_default_subject", cleanedSubject);
+      sessionStorage.setItem("learnsense_user_name", cleanedUser);
+
+      window.location.href = "index.html";
+    });
+  </script>
+</body>
+</html>

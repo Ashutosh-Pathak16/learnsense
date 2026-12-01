@@ -57,7 +57,6 @@
       50% { transform: scale(1.25); opacity: 0.65; }
     }
 
-    /* Sleeping Warning Banner */
     .sleep-alert {
       display: none;
       align-items: center;
@@ -94,7 +93,6 @@
       gap: 8px;
     }
 
-    /* Top Header */
     header {
       display: flex;
       flex-wrap: wrap;
@@ -111,6 +109,7 @@
 
     .brand-title {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
       gap: 10px;
     }
@@ -130,6 +129,16 @@
       font-weight: 700;
       letter-spacing: -0.02em;
       color: var(--text);
+    }
+
+    .mode-pill {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid rgba(15, 118, 110, 0.25);
     }
 
     .status-row {
@@ -578,7 +587,8 @@
       <div>
         <div class="brand-title">
           <span class="brand-dot" aria-hidden="true"></span>
-          <h1>LearnSense Live Dashboard</h1>
+          <h1 id="dashboard-title">LearnSense Classroom Dashboard</h1>
+          <span id="mode-pill" class="mode-pill">Classroom / Teacher</span>
         </div>
         <div class="status-row">
           <span id="status-badge" class="badge">Idle</span>
@@ -587,6 +597,7 @@
       </div>
 
       <div class="header-actions">
+        <button id="switch-mode-btn" class="ghost" type="button" title="Open Login / Mode Selector">Switch Mode</button>
         <button id="export-csv-btn" class="ghost" type="button" title="Download CSV for current session">Export CSV</button>
         <button id="refresh-btn" type="button">Refresh Now</button>
         <button id="clear-view-btn" class="ghost" type="button">Clear View</button>
@@ -602,7 +613,7 @@
       </div>
 
       <div class="control-group">
-        <label for="subject-input" class="field-label">Session Name</label>
+        <label for="subject-input" id="subject-label" class="field-label">Lecture Name</label>
         <input id="subject-input" type="text" maxlength="120" placeholder="e.g., CS101 Lecture" style="width: 175px;" />
         <label for="session-input" class="field-label">ID</label>
         <input id="session-input" type="number" min="1" value="1" style="width: 72px;" />
@@ -649,7 +660,7 @@
     <div class="main-overview">
       <div class="panel">
         <div class="panel-header">
-          <h2>Live Camera Feed</h2>
+          <h2 id="cam-heading">Classroom Camera Feed</h2>
           <span class="panel-sub">Paced every 4.5s</span>
         </div>
         <div class="cam-box">
@@ -660,19 +671,19 @@
 
       <div class="panel">
         <div class="panel-header">
-          <h2>Engagement Snapshot</h2>
+          <h2 id="snapshot-heading">Class Engagement Snapshot</h2>
           <span class="panel-sub">Latest sample for selected session</span>
         </div>
         <div class="grid">
           <div class="card">
             <div class="label">Attention Score</div>
             <div id="score-val" class="value blue">0.0%</div>
-            <div class="hint">Weighted engagement</div>
+            <div id="score-hint" class="hint">Class engagement rate</div>
           </div>
           <div class="card">
             <div class="label">Faces Detected</div>
             <div id="total-val" class="value">0</div>
-            <div class="hint">Total visible faces</div>
+            <div id="faces-hint" class="hint">Visible participants</div>
           </div>
           <div class="card">
             <div class="label">Attentive</div>
@@ -748,6 +759,21 @@
     const API_BASE = "https://learnsense-api-x3gx.onrender.com";
     const SLEEP_STREAK_THRESHOLD = 4;
 
+    const activeMode = sessionStorage.getItem("learnsense_mode") === "study" ? "study" : "classroom";
+    const activeUserName = (sessionStorage.getItem("learnsense_user_name") || "").trim();
+    const defaultSubjectName =
+      (sessionStorage.getItem("learnsense_default_subject") || "").trim() ||
+      (activeMode === "study" ? "Deep Study Block" : "General Lecture");
+
+    const dashboardTitleEl = document.getElementById("dashboard-title");
+    const modePillEl = document.getElementById("mode-pill");
+    const switchModeBtn = document.getElementById("switch-mode-btn");
+    const subjectLabelEl = document.getElementById("subject-label");
+    const camHeadingEl = document.getElementById("cam-heading");
+    const snapshotHeadingEl = document.getElementById("snapshot-heading");
+    const scoreHintEl = document.getElementById("score-hint");
+    const facesHintEl = document.getElementById("faces-hint");
+
     const keyInput = document.getElementById("key-input");
     const copyKeyBtn = document.getElementById("copy-key-btn");
     const newKeyBtn = document.getElementById("new-key-btn");
@@ -780,6 +806,36 @@
     let sleepAlertDismissed = false;
     let sleepWarningActive = false;
     let sleepStreakOffset = 0;
+
+    function configureModeCopy() {
+      const suffix = activeUserName ? ` · ${activeUserName}` : "";
+      if (activeMode === "study") {
+        dashboardTitleEl.textContent = "LearnSense Focus Tracker";
+        modePillEl.textContent = `Focus / Study${suffix}`;
+        subjectLabelEl.textContent = "Study Block";
+        subjectInput.placeholder = "e.g., Deep Study Block";
+        camHeadingEl.textContent = "Study Camera Feed";
+        snapshotHeadingEl.textContent = "Focus Snapshot";
+        scoreHintEl.textContent = "Personal focus score";
+        facesHintEl.textContent = "Detected in frame";
+      } else {
+        dashboardTitleEl.textContent = "LearnSense Classroom Dashboard";
+        modePillEl.textContent = `Classroom / Teacher${suffix}`;
+        subjectLabelEl.textContent = "Lecture Name";
+        subjectInput.placeholder = "e.g., CS101 Lecture";
+        camHeadingEl.textContent = "Classroom Camera Feed";
+        snapshotHeadingEl.textContent = "Class Engagement Snapshot";
+        scoreHintEl.textContent = "Class engagement rate";
+        facesHintEl.textContent = "Visible participants";
+      }
+      subjectInput.value = defaultSubjectName;
+    }
+
+    configureModeCopy();
+
+    switchModeBtn.addEventListener("click", () => {
+      window.location.href = "login.html";
+    });
 
     function playWarningTone() {
       try {
@@ -816,7 +872,9 @@
         sleepAlertTitleEl.textContent =
           `Sleeping Warning: ${effectiveStreak} Consecutive Sleeping Samples`;
         sleepAlertDetailEl.textContent =
-          `Session #${sid} recorded ${effectiveStreak} consecutive samples with sleeping/drowsy detections. Consider taking a break or checking viewer alertness.`;
+          activeMode === "study"
+            ? `Study session #${sid} shows ${effectiveStreak} consecutive drowsy/sleeping detections. Time to stretch or take a short break.`
+            : `Classroom session #${sid} shows ${effectiveStreak} consecutive sleeping/drowsy detections. Consider a quick classroom check-in or break.`;
         if (!sleepAlertDismissed) {
           sleepAlertEl.classList.add("visible");
           if (!sleepWarningActive) {
@@ -905,7 +963,7 @@
       const idx = knownSessions.findIndex((s) => Number(s.session_id) === sid);
       const normalized = {
         session_id: sid,
-        subject_name: sessObj.subject_name || (idx >= 0 ? knownSessions[idx].subject_name : "General Lecture"),
+        subject_name: sessObj.subject_name || (idx >= 0 ? knownSessions[idx].subject_name : defaultSubjectName),
         is_active: sessObj.is_active !== undefined ? Boolean(sessObj.is_active) : (idx >= 0 ? knownSessions[idx].is_active : true),
       };
       if (idx >= 0) {
@@ -930,7 +988,7 @@
         const activeClass = sid === currentSid ? "session-chip active" : "session-chip";
         const endedClass = s.is_active === false ? " ended" : "";
         const badge = s.is_active === false ? " (ended)" : "";
-        const safeName = escapeHtml(s.subject_name || "General Lecture");
+        const safeName = escapeHtml(s.subject_name || defaultSubjectName);
         return `<button type="button" class="${activeClass}${endedClass}" data-sid="${sid}">#${sid} — ${safeName}${badge}</button>`;
       }).join("");
 
@@ -1020,7 +1078,7 @@
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
         link.href = url;
-        link.download = `learnsense_session_${sid}.csv`;
+        link.download = `learnsense_${activeMode}_session_${sid}.csv`;
         document.body.appendChild(link);
         link.click();
         link.remove();
@@ -1075,9 +1133,9 @@
     async function startNewSession() {
       let chosenName = subjectInput.value.trim();
       if (!chosenName) {
-        const prompted = window.prompt("Enter a name for this session:", "General Lecture");
+        const prompted = window.prompt("Enter a name for this session:", defaultSubjectName);
         if (prompted === null) return;
-        chosenName = prompted.trim() || "General Lecture";
+        chosenName = prompted.trim() || defaultSubjectName;
         subjectInput.value = chosenName;
       }
 
