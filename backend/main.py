@@ -2,8 +2,10 @@ import base64
 import csv
 from datetime import datetime, timezone
 import hashlib
+import hmac
 import io
 import os
+import secrets
 import threading
 import time
 from typing import List, Optional
@@ -54,6 +56,19 @@ else:
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
+KEY_LEASE_SECONDS = max(30, int(os.environ.get("KEY_LEASE_SECONDS", "90")))
+
+
+class WorkspaceCredential(Base):
+    __tablename__ = "workspace_credentials"
+
+    key_hash = Column(String(64), primary_key=True, index=True)
+    username = Column(String(80), nullable=False)
+    password_hash = Column(String(256), nullable=False)
+    active_holder_token = Column(String(128), nullable=True)
+    last_seen_at = Column(DateTime(timezone=True), nullable=True)
+    updated_at = Column(DateTime(timezone=True), nullable=False, default=lambda: datetime.now(timezone.utc))
+
 
 class StudySession(Base):
     __tablename__ = "sessions"
@@ -100,6 +115,20 @@ ensure_schema()
 
 
 # --- Pydantic Schemas ---
+
+class KeyAuthRequest(BaseModel):
+    access_key: str = Field(..., min_length=4, max_length=200)
+    username: str = Field(..., min_length=2, max_length=80)
+    password: str = Field(..., min_length=4, max_length=128)
+    holder_token: Optional[str] = Field(default=None, max_length=128)
+
+
+class KeyAuthResponse(BaseModel):
+    authenticated: bool
+    holder_token: str
+    username: str
+    message: str
+
 
 class SessionStartRequest(BaseModel):
     subject_name: str = Field(default="General Lecture", min_length=1, max_length=120)
@@ -172,7 +201,7 @@ class WorkspaceStatsResponse(BaseModel):
 
 # --- FastAPI App ---
 
-app = FastAPI(title="LearnSense API", version="1.4.0")
+app = FastAPI(title="LearnSense API", version="1.5.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -187,14 +216,28 @@ def hash_access_key(raw_key: str) -> str:
     return hashlib.sha256(raw_key.encode("utf-8")).hexdigest()
 
 
-def require_workspace_key(x_train_key: Optional[str] = Header(default=None, alias="X-Train-Key")) -> str:
-    cleaned = (x_train_key or "").strip()
-    if not cleaned or len(cleaned) < 4 or len(cleaned) > 200:
-        raise HTTPException(
-            status_code=401,
-            detail="Missing or invalid X-Train-Key header (must be 4-200 characters)",
-        )
-    return hash_access_key(cleaned)
+def hash_password(raw_password: str) -> str:
+    salt = secrets.token_hex(16)
+    digest = hashlib.pbkdf2_hmac("sha256", raw_password.encode("utf-8"), salt.encode("utf-8"), 120_000).hex()
+    return f"{salt}${digest}"
+
+
+def verify_password(raw_password: str, stored_hash: str) -> bool:
+    try:
+        salt, expected_hex = stored_hash.split("$", 1)
+    except ValueError:
+        return False
+    actual_hex = hashlib.pbkdf2_hmac(
+        "sha256", raw_password.encode("utf-8"), salt.encode("utf-8"), 120_000
+    ).hex()
+    return hmac.compare_digest(actual_hex, expected_hex)
+
+
+def _is_lease_expired(last_seen: Optional[datetime], now: datetime) -> bool:
+    if last_seen is None:
+        return True
+    aware_seen = last_seen if last_seen.tzinfo is not None else last_seen.replace(tzinfo=timezone.utc)
+    return (now - aware_seen).total_seconds() > KEY_LEASE_SECONDS
 
 
 def get_db():
@@ -203,6 +246,53 @@ def get_db():
         yield db
     finally:
         db.close()
+
+
+def require_workspace_key(
+    db: Session = Depends(get_db),
+    x_train_key: Optional[str] = Header(default=None, alias="X-Train-Key"),
+    x_holder_token: Optional[str] = Header(default=None, alias="X-Holder-Token"),
+) -> str:
+    cleaned = (x_train_key or "").strip()
+    if not cleaned or len(cleaned) < 4 or len(cleaned) > 200:
+        raise HTTPException(
+            status_code=401,
+            detail="Missing or invalid X-Train-Key header (must be 4-200 characters)",
+        )
+
+    key_hash = hash_access_key(cleaned)
+    now = datetime.now(timezone.utc)
+    cred = db.query(WorkspaceCredential).filter(WorkspaceCredential.key_hash == key_hash).first()
+
+    if cred is None:
+        # First-time unregistered key: claim single-holder lease if no holder token is needed yet
+        token = (x_holder_token or "").strip() or secrets.token_urlsafe(24)
+        cred = WorkspaceCredential(
+            key_hash=key_hash,
+            username="default",
+            password_hash="",
+            active_holder_token=token,
+            last_seen_at=now,
+            updated_at=now,
+        )
+        db.add(cred)
+        db.commit()
+        return key_hash
+
+    if cred.active_holder_token and not _is_lease_expired(cred.last_seen_at, now):
+        provided_token = (x_holder_token or "").strip()
+        if not provided_token or not hmac.compare_digest(provided_token, cred.active_holder_token):
+            raise HTTPException(
+                status_code=409,
+                detail="This access key is already in use by another person. Please change your access key.",
+            )
+
+    if x_holder_token and x_holder_token.strip():
+        cred.active_holder_token = x_holder_token.strip()
+        cred.last_seen_at = now
+        db.commit()
+
+    return key_hash
 
 
 _init_lock = threading.Lock()
@@ -277,6 +367,101 @@ def _get_owned_session(db: Session, session_id: int, key_hash: str) -> StudySess
 @app.get("/health")
 def health_check():
     return {"status": "ok", "service": "LearnSense API"}
+
+
+@app.post("/api/auth/login", response_model=KeyAuthResponse)
+def authenticate_workspace(payload: KeyAuthRequest, db: Session = Depends(get_db)):
+    raw_key = payload.access_key.strip()
+    username = payload.username.strip()
+    password = payload.password
+
+    key_hash = hash_access_key(raw_key)
+    now = datetime.now(timezone.utc)
+    cred = db.query(WorkspaceCredential).filter(WorkspaceCredential.key_hash == key_hash).first()
+
+    if cred is None:
+        token = secrets.token_urlsafe(24)
+        cred = WorkspaceCredential(
+            key_hash=key_hash,
+            username=username,
+            password_hash=hash_password(password),
+            active_holder_token=token,
+            last_seen_at=now,
+            updated_at=now,
+        )
+        db.add(cred)
+        db.commit()
+        return KeyAuthResponse(
+            authenticated=True,
+            holder_token=token,
+            username=username,
+            message="Classroom credentials registered and access key claimed.",
+        )
+
+    if not cred.password_hash:
+        cred.username = username
+        cred.password_hash = hash_password(password)
+        token = secrets.token_urlsafe(24)
+        cred.active_holder_token = token
+        cred.last_seen_at = now
+        cred.updated_at = now
+        db.commit()
+        return KeyAuthResponse(
+            authenticated=True,
+            holder_token=token,
+            username=username,
+            message="Classroom username and password set for this access key.",
+        )
+
+    if cred.username.lower() != username.lower() or not verify_password(password, cred.password_hash):
+        raise HTTPException(
+            status_code=401,
+            detail="Invalid username or password for this access key.",
+        )
+
+    existing_token = (payload.holder_token or "").strip()
+    if (
+        cred.active_holder_token
+        and not _is_lease_expired(cred.last_seen_at, now)
+        and (not existing_token or not hmac.compare_digest(existing_token, cred.active_holder_token))
+    ):
+        raise HTTPException(
+            status_code=409,
+            detail="Another user is currently active with this access key. Change your access key or wait for them to release it.",
+        )
+
+    token = existing_token if existing_token and cred.active_holder_token and hmac.compare_digest(existing_token, cred.active_holder_token) else secrets.token_urlsafe(24)
+    cred.active_holder_token = token
+    cred.last_seen_at = now
+    cred.updated_at = now
+    db.commit()
+
+    return KeyAuthResponse(
+        authenticated=True,
+        holder_token=token,
+        username=cred.username,
+        message="Authenticated for shared classroom access key.",
+    )
+
+
+@app.post("/api/auth/logout")
+def release_workspace_key(
+    db: Session = Depends(get_db),
+    x_train_key: Optional[str] = Header(default=None, alias="X-Train-Key"),
+    x_holder_token: Optional[str] = Header(default=None, alias="X-Holder-Token"),
+):
+    cleaned = (x_train_key or "").strip()
+    token = (x_holder_token or "").strip()
+    if not cleaned:
+        return {"released": False}
+    key_hash = hash_access_key(cleaned)
+    cred = db.query(WorkspaceCredential).filter(WorkspaceCredential.key_hash == key_hash).first()
+    if cred and cred.active_holder_token and token and hmac.compare_digest(token, cred.active_holder_token):
+        cred.active_holder_token = None
+        cred.updated_at = datetime.now(timezone.utc)
+        db.commit()
+        return {"released": True}
+    return {"released": False}
 
 
 @app.get("/api/workspace/stats", response_model=WorkspaceStatsResponse)

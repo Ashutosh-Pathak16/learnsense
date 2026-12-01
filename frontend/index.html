@@ -833,7 +833,25 @@
 
     configureModeCopy();
 
-    switchModeBtn.addEventListener("click", () => {
+    async function releaseCurrentKeyOnExit() {
+      const key = keyInput.value.trim();
+      const token = (sessionStorage.getItem("learnsense_holder_token") || "").trim();
+      if (!key || !token) return;
+      try {
+        await fetch(`${API_BASE}/api/auth/logout`, {
+          method: "POST",
+          headers: {
+            "X-Train-Key": key,
+            "X-Holder-Token": token,
+          },
+          keepalive: true,
+        });
+      } catch (_) {}
+    }
+
+    switchModeBtn.addEventListener("click", async () => {
+      await releaseCurrentKeyOnExit();
+      sessionStorage.removeItem("learnsense_holder_token");
       window.location.href = "login.html";
     });
 
@@ -1032,7 +1050,9 @@
       }
     });
 
-    keyInput.addEventListener("change", () => {
+    keyInput.addEventListener("change", async () => {
+      await releaseCurrentKeyOnExit();
+      sessionStorage.removeItem("learnsense_holder_token");
       const cleaned = keyInput.value.trim() || generateBrowserKey();
       keyInput.value = cleaned;
       sessionStorage.setItem("learnsense_key", cleaned);
@@ -1045,7 +1065,9 @@
       setStatus("Workspace key changed — press Refresh Now to sync", "Key Updated");
     });
 
-    newKeyBtn.addEventListener("click", () => {
+    newKeyBtn.addEventListener("click", async () => {
+      await releaseCurrentKeyOnExit();
+      sessionStorage.removeItem("learnsense_holder_token");
       const fresh = generateBrowserKey();
       keyInput.value = fresh;
       sessionStorage.setItem("learnsense_key", fresh);
@@ -1060,7 +1082,24 @@
 
     function authHeaders() {
       const key = keyInput.value.trim();
-      return key ? { "X-Train-Key": key } : {};
+      const token = (sessionStorage.getItem("learnsense_holder_token") || "").trim();
+      const headers = {};
+      if (key) headers["X-Train-Key"] = key;
+      if (token) headers["X-Holder-Token"] = token;
+      return headers;
+    }
+
+    async function handleApiResponse(res) {
+      if (res.status === 409) {
+        const errBody = await res.json().catch(() => ({}));
+        const msg = errBody.detail || "This access key is already in use by another person. Please change your access key.";
+        setStatus(`${msg} Click "New Key" or "Switch Mode" to change access key.`, "Key In Use (409)", "warn");
+        throw new Error(msg);
+      }
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      return res;
     }
 
     async function exportSessionCsv() {
@@ -1069,11 +1108,11 @@
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
       try {
-        const res = await fetch(`${API_BASE}/api/sessions/${sid}/export.csv`, {
+        const rawRes = await fetch(`${API_BASE}/api/sessions/${sid}/export.csv`, {
           headers: authHeaders(),
           signal: controller.signal,
         });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const res = await handleApiResponse(rawRes);
         const blob = await res.blob();
         const url = URL.createObjectURL(blob);
         const link = document.createElement("a");
@@ -1146,7 +1185,7 @@
       const timeoutId = setTimeout(() => controller.abort(), 15000);
 
       try {
-        const res = await fetch(`${API_BASE}/api/sessions/start`, {
+        const rawRes = await fetch(`${API_BASE}/api/sessions/start`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1156,7 +1195,7 @@
           signal: controller.signal,
         });
 
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const res = await handleApiResponse(rawRes);
         const created = await res.json();
         const newId = created.session_id ?? created.id;
 
@@ -1191,7 +1230,7 @@
       const timeoutId = setTimeout(() => controller.abort(), 15000);
 
       try {
-        const res = await fetch(`${API_BASE}/api/sessions/${sid}/end`, {
+        const rawRes = await fetch(`${API_BASE}/api/sessions/${sid}/end`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1200,7 +1239,7 @@
           signal: controller.signal,
         });
 
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const res = await handleApiResponse(rawRes);
         const updated = await res.json();
         upsertKnownSession(updated);
         renderKeySessionChips();
@@ -1279,6 +1318,9 @@
             headers,
             signal: controller.signal,
           });
+          if (sessRes.status === 409) {
+            await handleApiResponse(sessRes);
+          }
           if (sessRes.ok) {
             const sessionsData = await sessRes.json();
             if (Array.isArray(sessionsData)) {
@@ -1287,13 +1329,15 @@
               renderKeySessionChips();
             }
           }
-        } catch (_) {}
+        } catch (err) {
+          if (String(err.message || "").includes("already in use")) throw err;
+        }
 
-        const latestRes = await fetch(`${API_BASE}/api/metrics/latest?limit=50`, {
+        const rawLatest = await fetch(`${API_BASE}/api/metrics/latest?limit=50`, {
           headers,
           signal: controller.signal,
         });
-        if (!latestRes.ok) throw new Error(`HTTP ${latestRes.status}`);
+        const latestRes = await handleApiResponse(rawLatest);
         const latestLogs = await latestRes.json();
 
         const discoveredIds = Array.from(
@@ -1374,7 +1418,7 @@
         const imageBase64 = camCanvas.toDataURL("image/jpeg", 0.5);
         const sid = parseInt(sessionInput.value, 10) || 1;
 
-        const res = await fetch(`${API_BASE}/api/metrics/frame`, {
+        const rawRes = await fetch(`${API_BASE}/api/metrics/frame`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
@@ -1386,16 +1430,18 @@
           }),
         });
 
-        if (res.ok) {
+        if (rawRes.status === 409) {
+          await handleApiResponse(rawRes);
+        } else if (rawRes.ok) {
           await pollDashboard();
-        } else if (res.status === 429) {
+        } else if (rawRes.status === 429) {
           setStatus(
             `Session #${sid} | Server busy with concurrent frames, waiting for next slot...`,
             "Busy (429)",
             "warn"
           );
         } else {
-          setStatus(`Session #${sid} | Camera Frame Error: HTTP ${res.status}`, "Frame Error", "error");
+          setStatus(`Session #${sid} | Camera Frame Error: HTTP ${rawRes.status}`, "Frame Error", "error");
         }
       } catch (err) {
         setStatus(`Camera Upload Failed (${err.message})`, "Upload Error", "error");

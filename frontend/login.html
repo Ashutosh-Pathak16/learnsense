@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LearnSense — Choose Mode & Access</title>
+  <title>LearnSense — Workspace Login</title>
   <style>
     :root {
       --bg: #f6f4ef;
@@ -16,8 +16,8 @@
       --accent: #0f766e;
       --accent-soft: rgba(15, 118, 110, 0.11);
       --blue: #0369a1;
-      --blue-soft: rgba(3, 105, 161, 0.11);
-      --green: #15803d;
+      --red: #b91c1c;
+      --red-soft: rgba(185, 28, 28, 0.11);
       --radius: 16px;
       --radius-sm: 10px;
       --shadow: 0 12px 30px -16px rgba(20, 33, 61, 0.24);
@@ -45,7 +45,7 @@
 
     .login-shell {
       width: 100%;
-      max-width: 780px;
+      max-width: 800px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
@@ -59,7 +59,7 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     .brand {
@@ -88,11 +88,27 @@
       margin-top: 4px;
     }
 
+    .error-banner {
+      display: none;
+      background: var(--red-soft);
+      border: 1px solid #f87171;
+      color: var(--red);
+      border-radius: var(--radius-sm);
+      padding: 11px 14px;
+      margin-bottom: 18px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
     .mode-grid {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
       gap: 14px;
-      margin-bottom: 22px;
+      margin-bottom: 20px;
     }
 
     .mode-card {
@@ -195,8 +211,13 @@
       transition: filter 0.15s ease, background-color 0.15s ease;
     }
 
-    button:hover {
+    button:hover:not(:disabled) {
       filter: brightness(1.06);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
     }
 
     button.ghost {
@@ -205,7 +226,7 @@
       border-color: var(--border);
     }
 
-    button.ghost:hover {
+    button.ghost:hover:not(:disabled) {
       background: var(--bg-subtle);
     }
 
@@ -215,13 +236,14 @@
       justify-content: space-between;
       align-items: center;
       gap: 12px;
-      padding-top: 8px;
+      padding-top: 12px;
       border-top: 1px solid var(--border);
     }
 
     .note {
       font-size: 0.8rem;
       color: var(--muted);
+      max-width: 480px;
     }
   </style>
 </head>
@@ -233,29 +255,36 @@
           <span class="dot" aria-hidden="true"></span>
           <h1>LearnSense Workspace Login</h1>
         </div>
-        <p class="subtitle">Select how you want to use LearnSense before opening the live dashboard.</p>
+        <p class="subtitle">Choose your mode, set your classroom/study credentials, and claim your access key.</p>
       </div>
-      <a href="index.html" style="font-size: 0.85rem; color: var(--blue); font-weight: 600; text-decoration: none;">Skip to Dashboard →</a>
+      <a href="index.html" style="font-size: 0.85rem; color: var(--blue); font-weight: 600; text-decoration: none;">Dashboard →</a>
     </div>
+
+    <div id="login-error" class="error-banner" role="alert"></div>
 
     <div class="mode-grid" role="radiogroup" aria-label="Select LearnSense Mode">
       <button type="button" class="mode-card selected" id="mode-classroom" data-mode="classroom">
-        <span class="mode-tag">Instructor / Group</span>
+        <span class="mode-tag">Instructor / Shared Room</span>
         <h2>Classroom / Teacher Mode</h2>
-        <p>Monitor lecture engagement, multiple faces, group attention scores, and drowsiness streaks across a class session.</p>
+        <p>Share a classroom access key using a username and password so only authorized teachers/screens can access it.</p>
       </button>
 
       <button type="button" class="mode-card" id="mode-study" data-mode="study">
         <span class="mode-tag">Personal / Self-Paced</span>
         <h2>Focus / Study Tracker Mode</h2>
-        <p>Track your own study blocks, focus consistency, distraction moments, and 4-sample drowsiness alerts.</p>
+        <p>Track personal study blocks, focus consistency, distraction logs, and 4-sample drowsiness alerts.</p>
       </button>
     </div>
 
     <div class="form-grid">
       <div class="field">
-        <label for="user-name-input" id="user-name-label">Teacher / Instructor Name</label>
-        <input id="user-name-input" type="text" maxlength="80" placeholder="e.g., Prof. Sharma" />
+        <label for="username-input" id="username-label">Classroom / User Username</label>
+        <input id="username-input" type="text" maxlength="80" placeholder="e.g., cs101_room" />
+      </div>
+
+      <div class="field">
+        <label for="password-input" id="password-label">Access Key Password</label>
+        <input id="password-input" type="password" maxlength="128" placeholder="Min 4 characters" />
       </div>
 
       <div class="field">
@@ -273,23 +302,37 @@
     </div>
 
     <div class="actions">
-      <p class="note">Devices sharing the same Access Key share sessions and logs in that workspace.</p>
-      <button type="button" id="enter-btn">Continue to Dashboard</button>
+      <p class="note">Only one active holder can use an access key at a time. Anyone without the classroom password is blocked, and any second user on the same key is asked to change their access key.</p>
+      <button type="button" id="enter-btn">Sign In &amp; Open Dashboard</button>
     </div>
   </div>
 
   <script>
+    const API_BASE = "https://learnsense-api.onrender.com";
+
     const classroomCard = document.getElementById("mode-classroom");
     const studyCard = document.getElementById("mode-study");
-    const userNameInput = document.getElementById("user-name-input");
-    const userNameLabel = document.getElementById("user-name-label");
+    const usernameInput = document.getElementById("username-input");
+    const usernameLabel = document.getElementById("username-label");
+    const passwordInput = document.getElementById("password-input");
     const defaultSubjectInput = document.getElementById("default-subject-input");
     const defaultSubjectLabel = document.getElementById("default-subject-label");
     const workspaceKeyInput = document.getElementById("workspace-key-input");
     const genKeyBtn = document.getElementById("gen-key-btn");
     const enterBtn = document.getElementById("enter-btn");
+    const loginErrorEl = document.getElementById("login-error");
 
     let selectedMode = sessionStorage.getItem("learnsense_mode") === "study" ? "study" : "classroom";
+
+    function showLoginError(msg) {
+      loginErrorEl.textContent = msg;
+      loginErrorEl.classList.add("visible");
+    }
+
+    function clearLoginError() {
+      loginErrorEl.textContent = "";
+      loginErrorEl.classList.remove("visible");
+    }
 
     function generateKey() {
       if (window.crypto && typeof window.crypto.randomUUID === "function") {
@@ -304,15 +347,15 @@
       studyCard.classList.toggle("selected", selectedMode === "study");
 
       if (selectedMode === "study") {
-        userNameLabel.textContent = "Learner / Student Name";
-        userNameInput.placeholder = "e.g., Aarav";
+        usernameLabel.textContent = "Learner Username";
+        usernameInput.placeholder = "e.g., aarav_study";
         defaultSubjectLabel.textContent = "Default Study Block Name";
         if (!defaultSubjectInput.value.trim() || defaultSubjectInput.value.trim() === "General Lecture") {
           defaultSubjectInput.value = "Deep Study Block";
         }
       } else {
-        userNameLabel.textContent = "Teacher / Instructor Name";
-        userNameInput.placeholder = "e.g., Prof. Sharma";
+        usernameLabel.textContent = "Classroom Username";
+        usernameInput.placeholder = "e.g., cs101_room";
         defaultSubjectLabel.textContent = "Default Lecture / Session Name";
         if (!defaultSubjectInput.value.trim() || defaultSubjectInput.value.trim() === "Deep Study Block") {
           defaultSubjectInput.value = "General Lecture";
@@ -322,7 +365,7 @@
 
     const existingKey = (sessionStorage.getItem("learnsense_key") || "").trim();
     workspaceKeyInput.value = existingKey || generateKey();
-    userNameInput.value = (sessionStorage.getItem("learnsense_user_name") || "").trim();
+    usernameInput.value = (sessionStorage.getItem("learnsense_user_name") || "").trim();
     defaultSubjectInput.value =
       (sessionStorage.getItem("learnsense_default_subject") || "").trim() ||
       (selectedMode === "study" ? "Deep Study Block" : "General Lecture");
@@ -332,22 +375,78 @@
     studyCard.addEventListener("click", () => applyModeUi("study"));
 
     genKeyBtn.addEventListener("click", () => {
+      clearLoginError();
       workspaceKeyInput.value = generateKey();
     });
 
-    enterBtn.addEventListener("click", () => {
-      const cleanedKey = workspaceKeyInput.value.trim() || generateKey();
+    enterBtn.addEventListener("click", async () => {
+      clearLoginError();
+      const cleanedKey = workspaceKeyInput.value.trim();
+      const cleanedUser = usernameInput.value.trim();
+      const cleanedPassword = passwordInput.value;
       const cleanedSubject =
         defaultSubjectInput.value.trim() ||
         (selectedMode === "study" ? "Deep Study Block" : "General Lecture");
-      const cleanedUser = userNameInput.value.trim();
 
-      sessionStorage.setItem("learnsense_mode", selectedMode);
-      sessionStorage.setItem("learnsense_key", cleanedKey);
-      sessionStorage.setItem("learnsense_default_subject", cleanedSubject);
-      sessionStorage.setItem("learnsense_user_name", cleanedUser);
+      if (!cleanedKey || cleanedKey.length < 4) {
+        showLoginError("Please enter an Access Key of at least 4 characters or click New Key.");
+        return;
+      }
+      if (!cleanedUser || cleanedUser.length < 2) {
+        showLoginError("Please enter a username (at least 2 characters).");
+        return;
+      }
+      if (!cleanedPassword || cleanedPassword.length < 4) {
+        showLoginError("Please enter the classroom/key password (at least 4 characters).");
+        return;
+      }
 
-      window.location.href = "index.html";
+      enterBtn.disabled = true;
+      enterBtn.textContent = "Verifying...";
+
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 15000);
+
+      try {
+        const res = await fetch(`${API_BASE}/api/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            access_key: cleanedKey,
+            username: cleanedUser,
+            password: cleanedPassword,
+            holder_token: (sessionStorage.getItem("learnsense_holder_token") || "").trim() || null,
+          }),
+          signal: controller.signal,
+        });
+
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (res.status === 409) {
+            showLoginError(
+              `${data.detail || "This access key is already in use by another person."} Click "New Key" to change your access key.`
+            );
+          } else {
+            showLoginError(data.detail || `Authentication failed (HTTP ${res.status}).`);
+          }
+          return;
+        }
+
+        sessionStorage.setItem("learnsense_mode", selectedMode);
+        sessionStorage.setItem("learnsense_key", cleanedKey);
+        sessionStorage.setItem("learnsense_user_name", data.username || cleanedUser);
+        sessionStorage.setItem("learnsense_holder_token", data.holder_token || "");
+        sessionStorage.setItem("learnsense_default_subject", cleanedSubject);
+
+        window.location.href = "index.html";
+      } catch (err) {
+        const reason = err.name === "AbortError" ? "Request timed out" : err.message;
+        showLoginError(`Could not verify credentials (${reason}).`);
+      } finally {
+        clearTimeout(timeoutId);
+        enterBtn.disabled = false;
+        enterBtn.textContent = "Sign In & Open Dashboard";
+      }
     });
   </script>
 </body>
