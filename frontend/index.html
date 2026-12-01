@@ -6,173 +6,592 @@
   <title>LearnSense — Live Attention Dashboard</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --border: #334155;
-      --text: #f8fafc;
+      --bg: #0b1120;
+      --bg-elevated: #111a2e;
+      --card: #162138;
+      --card-hover: #1c2a46;
+      --border: #263554;
+      --border-strong: #3b527e;
+      --text: #f1f5f9;
       --muted: #94a3b8;
       --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
       --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
       --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
       --blue: #38bdf8;
+      --blue-soft: rgba(56, 189, 248, 0.14);
+      --radius: 14px;
+      --radius-sm: 9px;
+      --shadow: 0 10px 25px -10px rgba(0, 0, 0, 0.55);
     }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
-    body { background: var(--bg); color: var(--text); padding: 24px; }
-    .container { max-width: 1120px; margin: 0 auto; }
-    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 16px; }
-    header h1 { font-size: 1.6rem; font-weight: 700; }
-    header p { color: var(--muted); font-size: 0.9rem; }
-    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    body {
+      background:
+        radial-gradient(circle at 12% 0%, rgba(56, 189, 248, 0.08), transparent 42%),
+        radial-gradient(circle at 88% 8%, rgba(34, 197, 94, 0.06), transparent 40%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 24px 18px 40px;
+      line-height: 1.45;
+    }
+
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+    }
+
+    /* Top Header */
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      background: linear-gradient(180deg, rgba(22, 33, 56, 0.95), rgba(17, 26, 46, 0.95));
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 22px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .brand-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 50%;
+      background: var(--blue);
+      box-shadow: 0 0 12px var(--blue);
+      flex-shrink: 0;
+    }
+
+    header h1 {
+      font-size: 1.45rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .status-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin-top: 6px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      background: var(--blue-soft);
+      color: var(--blue);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+    }
+
+    .badge.live {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(34, 197, 94, 0.32);
+    }
+
+    .badge.warn {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(245, 158, 11, 0.32);
+    }
+
+    .badge.error {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: rgba(239, 68, 68, 0.32);
+    }
+
+    #session-info {
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Form Controls & Buttons */
+    label.field-label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--muted);
+      letter-spacing: 0.02em;
+    }
+
     input, select, button {
-      background: var(--card); color: var(--text); border: 1px solid var(--border);
-      padding: 8px 12px; border-radius: 8px; font-size: 0.9rem;
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 12px;
+      border-radius: var(--radius-sm);
+      font-size: 0.88rem;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.08s ease;
     }
-    button { background: var(--blue); color: #082f49; font-weight: 600; border: none; cursor: pointer; }
-    button.secondary { background: var(--green); color: #052e16; }
-    button.danger { background: var(--red); color: #fff; }
-    button.ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
-    button:hover:not(:disabled) { opacity: 0.92; }
-    button:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    input:focus, select:focus, button:focus-visible {
+      outline: none;
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.18);
+    }
+
+    button {
+      background: var(--blue);
+      color: #062235;
+      font-weight: 600;
+      border: 1px solid transparent;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    button.secondary {
+      background: var(--green);
+      color: #052613;
+    }
+
+    button.danger {
+      background: var(--red);
+      color: #ffffff;
+    }
+
+    button.ghost {
+      background: rgba(17, 26, 46, 0.85);
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    button.ghost:hover:not(:disabled) {
+      background: var(--card-hover);
+      border-color: var(--border-strong);
+    }
+
+    button:hover:not(:disabled) {
+      filter: brightness(1.06);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    /* Control Bars */
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 18px;
+      margin-bottom: 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .control-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
     .session-bar {
-      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-      background: var(--card); border: 1px solid var(--border); border-radius: 10px;
-      padding: 10px 14px; margin-bottom: 20px; font-size: 0.85rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: rgba(22, 33, 56, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 11px 16px;
+      margin-bottom: 20px;
+      font-size: 0.84rem;
     }
+
+    .session-chips-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 7px;
+    }
+
     .session-chip {
-      background: #0b1220; color: var(--text); border: 1px solid var(--border);
-      padding: 4px 10px; border-radius: 999px; font-size: 0.8rem; cursor: pointer;
+      background: var(--bg-elevated);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 0.79rem;
+      font-weight: 500;
+      cursor: pointer;
     }
+
+    .session-chip:hover {
+      border-color: var(--border-strong);
+      background: var(--card-hover);
+    }
+
     .session-chip.active {
-      border-color: var(--blue); color: var(--blue); font-weight: 600;
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: var(--blue);
+      font-weight: 600;
     }
+
     .session-chip.ended {
-      opacity: 0.72;
+      opacity: 0.68;
+      border-style: dashed;
     }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 20px; }
+
+    /* Main Split Section: Camera + KPI Cards */
+    .main-overview {
+      display: grid;
+      grid-template-columns: minmax(300px, 430px) 1fr;
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+
+    @media (max-width: 900px) {
+      .main-overview {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px 20px;
+      margin-bottom: 20px;
+      box-shadow: var(--shadow);
+    }
+
+    .main-overview .panel {
+      margin-bottom: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .panel h2 {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .panel-sub {
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .cam-box {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      background: #070c17;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #cam-preview {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transform: scaleX(-1);
+      display: none;
+    }
+
+    #cam-placeholder {
+      color: var(--muted);
+      font-size: 0.88rem;
+      padding: 20px;
+      text-align: center;
+      max-width: 280px;
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+      gap: 14px;
+      align-content: start;
+    }
+
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px;
+      background: linear-gradient(180deg, rgba(28, 42, 70, 0.55), rgba(17, 26, 46, 0.75));
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 112px;
     }
-    .card .label { color: var(--muted); font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.04em; }
-    .card .value { font-size: 2rem; font-weight: 700; margin-top: 6px; }
+
+    .card .label {
+      color: var(--muted);
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .card .value {
+      font-size: 1.95rem;
+      font-weight: 700;
+      margin-top: 8px;
+      letter-spacing: -0.02em;
+    }
+
+    .card .hint {
+      font-size: 0.74rem;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
     .green { color: var(--green); }
     .amber { color: var(--amber); }
     .red { color: var(--red); }
     .blue { color: var(--blue); }
-    .panel { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 18px; margin-bottom: 20px; }
-    .panel h2 { font-size: 1.05rem; margin-bottom: 12px; }
-    .cam-box {
-      position: relative; width: 100%; max-width: 480px; aspect-ratio: 4 / 3;
-      background: #0b1220; border-radius: 10px; border: 1px solid var(--border);
-      overflow: hidden; display: flex; align-items: center; justify-content: center;
+
+    /* Chart */
+    svg {
+      width: 100%;
+      height: 210px;
+      background: #070c17;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      display: block;
     }
-    #cam-preview {
-      width: 100%; height: 100%; object-fit: cover; transform: scaleX(-1); display: none;
+
+    /* Table */
+    .table-wrap {
+      overflow-x: auto;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #0c1424;
     }
-    #cam-placeholder { color: var(--muted); font-size: 0.9rem; padding: 16px; text-align: center; }
-    svg { width: 100%; height: 200px; background: #0b1220; border-radius: 8px; border: 1px solid var(--border); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--border); }
-    th { color: var(--muted); font-weight: 600; }
-    .status-pill { font-size: 0.8rem; color: var(--muted); }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.87rem;
+      min-width: 580px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid rgba(38, 53, 84, 0.75);
+    }
+
+    th {
+      background: #111c33;
+      color: var(--muted);
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+
+    tbody tr:hover {
+      background: rgba(56, 189, 248, 0.05);
+    }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    .status-pill {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <div>
-        <h1>LearnSense Live Dashboard</h1>
-        <p id="session-info">Session: — | Status: Idle (Press Refresh Now)</p>
+        <div class="brand-title">
+          <span class="brand-dot" aria-hidden="true"></span>
+          <h1>LearnSense Live Dashboard</h1>
+        </div>
+        <div class="status-row">
+          <span id="status-badge" class="badge">Idle</span>
+          <p id="session-info">Session: — | Status: Idle (Press Refresh Now)</p>
+        </div>
       </div>
-      <div class="controls">
-        <label for="key-input" class="status-pill">Access Key:</label>
-        <input id="key-input" type="text" placeholder="Auto key" style="width: 185px;" />
-        <button id="copy-key-btn" class="ghost" type="button" title="Copy access key">Copy Key</button>
-        <button id="new-key-btn" class="ghost" type="button" title="Generate a fresh unique key">New Key</button>
-        <label for="session-input" class="status-pill">Session ID:</label>
-        <input id="session-input" type="number" min="1" value="1" style="width: 80px;" />
-        <button id="start-session-btn" class="secondary" type="button">Start Session</button>
-        <button id="end-session-btn" class="danger" type="button">End Session</button>
-        <select id="cam-device-select" title="Select camera or capture device">
-          <option value="">Default Camera</option>
-        </select>
-        <button id="cam-btn" type="button">Start Camera</button>
+
+      <div class="header-actions">
         <button id="refresh-btn" type="button">Refresh Now</button>
         <button id="clear-view-btn" class="ghost" type="button">Clear View</button>
-        <canvas id="cam-canvas" width="320" height="240" style="display: none;"></canvas>
       </div>
     </header>
 
+    <div class="toolbar">
+      <div class="control-group">
+        <label for="key-input" class="field-label">Access Key</label>
+        <input id="key-input" type="text" placeholder="Auto key" style="width: 185px;" />
+        <button id="copy-key-btn" class="ghost" type="button" title="Copy access key">Copy Key</button>
+        <button id="new-key-btn" class="ghost" type="button" title="Generate a fresh unique key">New Key</button>
+      </div>
+
+      <div class="control-group">
+        <label for="session-input" class="field-label">Session ID</label>
+        <input id="session-input" type="number" min="1" value="1" style="width: 82px;" />
+        <button id="start-session-btn" class="secondary" type="button">Start Session</button>
+        <button id="end-session-btn" class="danger" type="button">End Session</button>
+      </div>
+
+      <div class="control-group">
+        <label for="cam-device-select" class="field-label">Source</label>
+        <select id="cam-device-select" title="Select camera or capture device" style="max-width: 195px;">
+          <option value="">Default Camera</option>
+        </select>
+        <button id="cam-btn" type="button">Start Camera</button>
+        <canvas id="cam-canvas" width="320" height="240" style="display: none;"></canvas>
+      </div>
+    </div>
+
     <div class="session-bar">
-      <span class="status-pill">Sessions for current key:</span>
-      <div id="key-sessions-list" style="display: flex; flex-wrap: wrap; gap: 6px;">
+      <span class="status-pill"><strong>Sessions for current key:</strong></span>
+      <div id="key-sessions-list" class="session-chips-wrap">
         <span class="status-pill">None shown yet (press Refresh Now or Start Session)</span>
       </div>
     </div>
 
-    <div class="panel">
-      <h2>Live Camera Feed</h2>
-      <div class="cam-box">
-        <video id="cam-preview" autoplay playsinline muted></video>
-        <div id="cam-placeholder">Camera is off. Click "Start Camera" to view live feed.</div>
+    <div class="main-overview">
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Live Camera Feed</h2>
+          <span class="panel-sub">Paced every 4.5s</span>
+        </div>
+        <div class="cam-box">
+          <video id="cam-preview" autoplay playsinline muted></video>
+          <div id="cam-placeholder">Camera is off. Click "Start Camera" to view live feed.</div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-header">
+          <h2>Engagement Snapshot</h2>
+          <span class="panel-sub">Latest sample for selected session</span>
+        </div>
+        <div class="grid">
+          <div class="card">
+            <div class="label">Attention Score</div>
+            <div id="score-val" class="value blue">0.0%</div>
+            <div class="hint">Weighted engagement</div>
+          </div>
+          <div class="card">
+            <div class="label">Faces Detected</div>
+            <div id="total-val" class="value">0</div>
+            <div class="hint">Total visible faces</div>
+          </div>
+          <div class="card">
+            <div class="label">Attentive</div>
+            <div id="att-val" class="value green">0</div>
+            <div class="hint">Focused on session</div>
+          </div>
+          <div class="card">
+            <div class="label">Distracted</div>
+            <div id="dis-val" class="value amber">0</div>
+            <div class="hint">Off-task / turned away</div>
+          </div>
+          <div class="card">
+            <div class="label">Sleeping / Drowsy</div>
+            <div id="slp-val" class="value red">0</div>
+            <div class="hint">Eyes closed / fatigue</div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <div class="grid">
-      <div class="card">
-        <div class="label">Attention Score</div>
-        <div id="score-val" class="value blue">0.0%</div>
+    <div class="panel" style="margin-top: 20px;">
+      <div class="panel-header">
+        <h2>Attention Score Trend</h2>
+        <span class="panel-sub">Recent samples (0% – 100%)</span>
       </div>
-      <div class="card">
-        <div class="label">Faces Detected</div>
-        <div id="total-val" class="value">0</div>
-      </div>
-      <div class="card">
-        <div class="label">Attentive</div>
-        <div id="att-val" class="value green">0</div>
-      </div>
-      <div class="card">
-        <div class="label">Distracted</div>
-        <div id="dis-val" class="value amber">0</div>
-      </div>
-      <div class="card">
-        <div class="label">Sleeping / Drowsy</div>
-        <div id="slp-val" class="value red">0</div>
-      </div>
-    </div>
-
-    <div class="panel">
-      <h2>Attention Score Trend (Recent Samples)</h2>
       <svg id="chart" viewBox="0 0 800 200" preserveAspectRatio="none">
-        <line x1="0" y1="50" x2="800" y2="50" stroke="#1e293b" stroke-dasharray="4" />
-        <line x1="0" y1="100" x2="800" y2="100" stroke="#1e293b" stroke-dasharray="4" />
-        <line x1="0" y1="150" x2="800" y2="150" stroke="#1e293b" stroke-dasharray="4" />
-        <polyline id="trend-line" fill="none" stroke="#38bdf8" stroke-width="3" points="" />
+        <line x1="0" y1="50" x2="800" y2="50" stroke="#1e2d4a" stroke-dasharray="4" />
+        <line x1="0" y1="100" x2="800" y2="100" stroke="#1e2d4a" stroke-dasharray="4" />
+        <line x1="0" y1="150" x2="800" y2="150" stroke="#1e2d4a" stroke-dasharray="4" />
+        <polyline id="trend-line" fill="none" stroke="#38bdf8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="" />
       </svg>
     </div>
 
     <div class="panel">
-      <h2>Recent Metric Logs</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Time</th>
-            <th>Session</th>
-            <th>Faces</th>
-            <th>Attentive</th>
-            <th>Distracted</th>
-            <th>Sleeping</th>
-            <th>Score</th>
-          </tr>
-        </thead>
-        <tbody id="logs-body">
-          <tr><td colspan="7" style="color: var(--muted);">Click "Refresh Now" to load metric logs.</td></tr>
-        </tbody>
-      </table>
+      <div class="panel-header">
+        <h2>Recent Metric Logs</h2>
+        <span class="panel-sub">Up to 12 most recent entries</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Session</th>
+              <th>Faces</th>
+              <th>Attentive</th>
+              <th>Distracted</th>
+              <th>Sleeping</th>
+              <th>Score</th>
+            </tr>
+          </thead>
+          <tbody id="logs-body">
+            <tr><td colspan="7" style="color: var(--muted);">Click "Refresh Now" to load metric logs.</td></tr>
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 
   <script>
-    const API_BASE = "https://learnsense-api-x3gx.onrender.com";
+    const API_BASE = "https://learnsense-api.onrender.com";
     const keyInput = document.getElementById("key-input");
     const copyKeyBtn = document.getElementById("copy-key-btn");
     const newKeyBtn = document.getElementById("new-key-btn");
@@ -187,12 +606,19 @@
     const camPreview = document.getElementById("cam-preview");
     const camPlaceholder = document.getElementById("cam-placeholder");
     const camCanvas = document.getElementById("cam-canvas");
+    const statusBadge = document.getElementById("status-badge");
 
     let camStream = null;
     let camTimer = null;
     let sendingFrame = false;
     let pollInFlight = false;
     let knownSessions = [];
+
+    function setStatus(text, badgeLabel, variant = "") {
+      document.getElementById("session-info").textContent = text;
+      statusBadge.textContent = badgeLabel;
+      statusBadge.className = variant ? `badge ${variant}` : "badge";
+    }
 
     function generateBrowserKey() {
       if (window.crypto && typeof window.crypto.randomUUID === "function") {
@@ -273,6 +699,7 @@
       knownSessions = [];
       keySessionsList.innerHTML = `<span class="status-pill">Press Refresh Now to load sessions for this key</span>`;
       clearDisplayedMetrics('Access key updated. Click "Refresh Now" to load logs for this key.');
+      setStatus("Workspace key changed — press Refresh Now to sync", "Key Updated");
     });
 
     newKeyBtn.addEventListener("click", () => {
@@ -282,8 +709,7 @@
       knownSessions = [];
       keySessionsList.innerHTML = `<span class="status-pill">New key active — click Start Session to create Session #1+</span>`;
       clearDisplayedMetrics('New unique key generated. Click "Start Session" to begin.');
-      document.getElementById("session-info").textContent =
-        "Session: — | Status: New Unique Key Generated";
+      setStatus("Session: — | New Unique Key Generated", "New Key");
     });
 
     function authHeaders() {
@@ -322,8 +748,7 @@
     function clearViewLocal() {
       const sid = parseInt(sessionInput.value, 10) || 1;
       clearDisplayedMetrics('View cleared. Click "Refresh Now" to fetch logs again.');
-      document.getElementById("session-info").textContent =
-        `Session #${sid} | Status: View Cleared (Local Only)`;
+      setStatus(`Session #${sid} | Status: View Cleared (Local Only)`, "Cleared");
     }
 
     async function startNewSession() {
@@ -356,8 +781,7 @@
       } catch (err) {
         const sid = parseInt(sessionInput.value, 10) || 1;
         const reason = err.name === "AbortError" ? "Request timed out" : err.message;
-        document.getElementById("session-info").textContent =
-          `Session #${sid} | Start Session Failed (${reason})`;
+        setStatus(`Session #${sid} | Start Session Failed (${reason})`, "Error", "error");
       } finally {
         clearTimeout(timeoutId);
         startSessionBtn.disabled = false;
@@ -392,8 +816,7 @@
         await pollDashboard();
       } catch (err) {
         const reason = err.name === "AbortError" ? "Request timed out" : err.message;
-        document.getElementById("session-info").textContent =
-          `Session #${sid} | End Session Failed (${reason})`;
+        setStatus(`Session #${sid} | End Session Failed (${reason})`, "Error", "error");
       } finally {
         clearTimeout(timeoutId);
         endSessionBtn.disabled = false;
@@ -448,7 +871,7 @@
 
       const sid = parseInt(sessionInput.value, 10) || 1;
       clearDisplayedMetrics("Refreshing metric logs...");
-      document.getElementById("session-info").textContent = `Session #${sid} | Status: Refreshing...`;
+      setStatus(`Session #${sid} | Status: Refreshing...`, "Syncing");
 
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 15000);
@@ -502,6 +925,9 @@
         renderTable(activeSeries);
 
         let sessionLabel = `Session #${sid}`;
+        let badgeVariant = "live";
+        let badgeText = "Live";
+
         try {
           const sumRes = await fetch(`${API_BASE}/api/sessions/${sid}/summary`, {
             headers,
@@ -510,15 +936,19 @@
           if (sumRes.ok) {
             const sum = await sumRes.json();
             const stateText = sum.is_active ? "Active" : "Ended";
+            if (!sum.is_active) {
+              badgeVariant = "warn";
+              badgeText = "Ended";
+            }
             sessionLabel = `Session #${sum.session_id} (${sum.subject_name}, ${stateText}) — Avg: ${Number(sum.avg_attention_score).toFixed(1)}%`;
           }
         } catch (_) {}
 
-        document.getElementById("session-info").textContent = `${sessionLabel} | Status: Live`;
+        setStatus(`${sessionLabel} | Status: ${badgeText}`, badgeText, badgeVariant);
       } catch (err) {
         clearDisplayedMetrics("Old logs cleared. Unable to load new metric logs.");
         const reason = err.name === "AbortError" ? "Request timed out" : err.message;
-        document.getElementById("session-info").textContent = `Session #${sid} | Status: Disconnected (${reason})`;
+        setStatus(`Session #${sid} | Status: Disconnected (${reason})`, "Disconnected", "error");
       } finally {
         clearTimeout(timeoutId);
         pollInFlight = false;
@@ -556,15 +986,16 @@
         if (res.ok) {
           await pollDashboard();
         } else if (res.status === 429) {
-          document.getElementById("session-info").textContent =
-            `Session #${sid} | Server busy with concurrent frames, waiting for next slot...`;
+          setStatus(
+            `Session #${sid} | Server busy with concurrent frames, waiting for next slot...`,
+            "Busy (429)",
+            "warn"
+          );
         } else {
-          document.getElementById("session-info").textContent =
-            `Session #${sid} | Camera Frame Error: HTTP ${res.status}`;
+          setStatus(`Session #${sid} | Camera Frame Error: HTTP ${res.status}`, "Frame Error", "error");
         }
       } catch (err) {
-        document.getElementById("session-info").textContent =
-          `Camera Upload Failed (${err.message})`;
+        setStatus(`Camera Upload Failed (${err.message})`, "Upload Error", "error");
       } finally {
         sendingFrame = false;
       }
