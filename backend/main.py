@@ -199,9 +199,22 @@ class WorkspaceStatsResponse(BaseModel):
     total_sleeping_events: int
 
 
+class PeriodComparisonItem(BaseModel):
+    session_id: int
+    subject_name: str
+    is_active: bool
+    started_at: datetime
+    ended_at: Optional[datetime] = None
+    total_samples: int
+    avg_attention_score: float
+    total_attentive: int
+    total_distracted: int
+    total_sleeping: int
+
+
 # --- FastAPI App ---
 
-app = FastAPI(title="LearnSense API", version="1.6.0")
+app = FastAPI(title="LearnSense API", version="1.7.0")
 
 app.add_middleware(
     CORSMiddleware,
@@ -502,6 +515,48 @@ def get_workspace_stats(
     )
 
 
+@app.get("/api/workspace/periods", response_model=List[PeriodComparisonItem])
+def get_period_comparison(
+    key_hash: str = Depends(require_workspace_key),
+    db: Session = Depends(get_db),
+):
+    sessions = (
+        db.query(StudySession)
+        .filter(StudySession.key_hash == key_hash)
+        .order_by(StudySession.id.asc())
+        .all()
+    )
+
+    items: List[PeriodComparisonItem] = []
+    for s in sessions:
+        agg = (
+            db.query(
+                func.count(MetricLog.id).label("total_samples"),
+                func.coalesce(func.avg(MetricLog.avg_attention_score), 0.0).label("avg_score"),
+                func.coalesce(func.sum(MetricLog.attentive_count), 0).label("att_sum"),
+                func.coalesce(func.sum(MetricLog.distracted_count), 0).label("dis_sum"),
+                func.coalesce(func.sum(MetricLog.sleeping_count), 0).label("slp_sum"),
+            )
+            .filter(MetricLog.session_id == s.id)
+            .one()
+        )
+        items.append(
+            PeriodComparisonItem(
+                session_id=s.id,
+                subject_name=s.subject_name,
+                is_active=s.is_active,
+                started_at=s.started_at,
+                ended_at=s.ended_at,
+                total_samples=int(agg.total_samples or 0),
+                avg_attention_score=round(float(agg.avg_score or 0.0), 2),
+                total_attentive=int(agg.att_sum or 0),
+                total_distracted=int(agg.dis_sum or 0),
+                total_sleeping=int(agg.slp_sum or 0),
+            )
+        )
+    return items
+
+
 @app.get("/api/sessions", response_model=List[SessionResponse])
 def list_sessions(
     limit: int = Query(default=50, ge=1, le=200),
@@ -714,7 +769,7 @@ async def log_metrics_from_frame(
 
 @app.get("/api/metrics/latest", response_model=List[MetricLogResponse])
 def get_latest_metrics(
-    limit: int = Query(default=50, ge=1, le=200),
+    limit: int = Query(default=100, ge=1, le=200),
     key_hash: str = Depends(require_workspace_key),
     db: Session = Depends(get_db),
 ):

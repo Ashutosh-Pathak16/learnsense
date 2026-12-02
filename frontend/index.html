@@ -759,6 +759,32 @@
         </table>
       </div>
     </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <h2>Period-by-Period Comparison (Current Classroom)</h2>
+        <span class="panel-sub">Click any period row to inspect its trend and logs</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Session</th>
+              <th>Period / Subject</th>
+              <th>Status</th>
+              <th>Samples</th>
+              <th>Attentive</th>
+              <th>Distracted</th>
+              <th>Sleeping</th>
+              <th>Avg Score</th>
+            </tr>
+          </thead>
+          <tbody id="periods-body">
+            <tr><td colspan="8" style="color: var(--muted);">Click "Refresh Now" to compare periods.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -1078,6 +1104,8 @@
       sleepAlertDismissed = false;
       sleepAlertEl.classList.remove("visible");
       keySessionsList.innerHTML = `<span class="status-pill">Sign in via Switch Class / Login or press Refresh Now</span>`;
+      document.getElementById("periods-body").innerHTML =
+        `<tr><td colspan="8" style="color: var(--muted);">Click "Refresh Now" to compare periods.</td></tr>`;
       clearDisplayedMetrics('Classroom key changed. Sign in with its credentials or click "Refresh Now".');
       setStatus("Classroom key changed — verify credentials or press Refresh Now", "Key Updated");
     });
@@ -1093,6 +1121,8 @@
       sleepAlertDismissed = false;
       sleepAlertEl.classList.remove("visible");
       keySessionsList.innerHTML = `<span class="status-pill">New unique classroom key generated — register via Switch Class / Login</span>`;
+      document.getElementById("periods-body").innerHTML =
+        `<tr><td colspan="8" style="color: var(--muted);">No period sessions found for this classroom key yet.</td></tr>`;
       clearDisplayedMetrics('New unique classroom key generated. Open "Switch Class / Login" to set its username and password.');
       setStatus("Session: — | New Unique Classroom Key Generated", "New Key");
     });
@@ -1328,6 +1358,49 @@
       }).join("");
     }
 
+    async function loadPeriodComparison(headers, signal) {
+      const tbody = document.getElementById("periods-body");
+      try {
+        const rawRes = await fetch(`${API_BASE}/api/workspace/periods`, { headers, signal });
+        const res = await handleApiResponse(rawRes);
+        const periods = await res.json();
+
+        if (!Array.isArray(periods) || periods.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="8" style="color: var(--muted);">No period sessions found for this classroom key yet.</td></tr>`;
+          return;
+        }
+
+        tbody.innerHTML = periods.map((p) => {
+          const stateLabel = p.is_active ? "Active" : "Ended";
+          return `
+            <tr data-period-sid="${p.session_id}" style="cursor: pointer;">
+              <td>#${p.session_id}</td>
+              <td><strong>${escapeHtml(p.subject_name)}</strong></td>
+              <td>${stateLabel}</td>
+              <td>${p.total_samples}</td>
+              <td class="green">${p.total_attentive}</td>
+              <td class="amber">${p.total_distracted}</td>
+              <td class="red">${p.total_sleeping}</td>
+              <td><strong>${Number(p.avg_attention_score).toFixed(1)}%</strong></td>
+            </tr>
+          `;
+        }).join("");
+
+        tbody.querySelectorAll("tr[data-period-sid]").forEach((tr) => {
+          tr.addEventListener("click", () => {
+            const chosenSid = Number(tr.getAttribute("data-period-sid"));
+            sessionInput.value = chosenSid;
+            sleepStreakOffset = 0;
+            sleepAlertDismissed = false;
+            renderKeySessionChips();
+            pollDashboard();
+          });
+        });
+      } catch (_) {
+        tbody.innerHTML = `<tr><td colspan="8" style="color: var(--muted);">Unable to load period comparison.</td></tr>`;
+      }
+    }
+
     async function pollDashboard() {
       if (pollInFlight) return;
       pollInFlight = true;
@@ -1362,6 +1435,8 @@
         });
         const latestRes = await handleApiResponse(rawLatest);
         const latestLogs = await latestRes.json();
+
+        await loadPeriodComparison(headers, controller.signal);
 
         const filtered = latestLogs.filter(r => Number(r.session_id) === sid);
 
