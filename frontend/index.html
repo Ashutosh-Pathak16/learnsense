@@ -431,8 +431,11 @@
       width: 100%;
       height: 100%;
       object-fit: cover;
-      transform: scaleX(-1);
       display: none;
+    }
+
+    #cam-preview.mirrored {
+      transform: scaleX(-1);
     }
 
     #cam-placeholder {
@@ -628,12 +631,17 @@
       </div>
 
       <div class="control-group">
+        <label for="cam-lens-select" class="field-label">Lens</label>
+        <select id="cam-lens-select" title="Choose back or front camera on mobile/tablet">
+          <option value="environment">Back Camera (Crowd)</option>
+          <option value="user">Front Camera (Self)</option>
+        </select>
         <label for="cam-device-select" class="field-label">Source</label>
-        <select id="cam-device-select" title="Select camera or capture device" style="max-width: 185px;">
+        <select id="cam-device-select" title="Select camera or capture device" style="max-width: 165px;">
           <option value="">Default Camera</option>
         </select>
         <button id="cam-btn" type="button">Start Camera</button>
-        <canvas id="cam-canvas" width="320" height="240" style="display: none;"></canvas>
+        <canvas id="cam-canvas" width="960" height="720" style="display: none;"></canvas>
       </div>
     </div>
 
@@ -667,7 +675,7 @@
       <div class="panel">
         <div class="panel-header">
           <h2 id="cam-heading">Classroom Camera Feed</h2>
-          <span class="panel-sub">Paced every 4.5s</span>
+          <span class="panel-sub">960x720 · Paced every 4.5s</span>
         </div>
         <div class="cam-box">
           <video id="cam-preview" autoplay playsinline muted></video>
@@ -790,6 +798,8 @@
   <script>
     const API_BASE = "https://learnsense-api-x3gx.onrender.com";
     const SLEEP_STREAK_THRESHOLD = 4;
+    const CAPTURE_MAX_WIDTH = 960;
+    const CAPTURE_MAX_HEIGHT = 720;
 
     const activeMode = sessionStorage.getItem("learnsense_mode") === "study" ? "study" : "classroom";
     const activeUserName = (sessionStorage.getItem("learnsense_user_name") || "").trim();
@@ -816,6 +826,7 @@
     const nextPeriodBtn = document.getElementById("next-period-btn");
     const endSessionBtn = document.getElementById("end-session-btn");
     const exportCsvBtn = document.getElementById("export-csv-btn");
+    const camLensSelect = document.getElementById("cam-lens-select");
     const camDeviceSelect = document.getElementById("cam-device-select");
     const refreshBtn = document.getElementById("refresh-btn");
     const clearViewBtn = document.getElementById("clear-view-btn");
@@ -854,6 +865,7 @@
         startSessionBtn.textContent = "Start Block";
         nextPeriodBtn.textContent = "Next Block";
         endSessionBtn.textContent = "End Block";
+        camLensSelect.value = "user";
       } else {
         dashboardTitleEl.textContent = "LearnSense Classroom Dashboard";
         modePillEl.textContent = `Classroom / Teacher${suffix}`;
@@ -1495,18 +1507,28 @@
       }
     }
 
+    function computeTargetSize(srcW, srcH) {
+      if (!srcW || !srcH) return { width: CAPTURE_MAX_WIDTH, height: CAPTURE_MAX_HEIGHT };
+      const scale = Math.min(1, CAPTURE_MAX_WIDTH / srcW, CAPTURE_MAX_HEIGHT / srcH);
+      return {
+        width: Math.max(320, Math.round(srcW * scale)),
+        height: Math.max(240, Math.round(srcH * scale)),
+      };
+    }
+
     async function sendCameraFrame() {
       if (!camStream || sendingFrame) return;
       if (camPreview.readyState < 2) return;
 
       sendingFrame = true;
       try {
+        const { width, height } = computeTargetSize(camPreview.videoWidth, camPreview.videoHeight);
         const ctx = camCanvas.getContext("2d");
-        camCanvas.width = 320;
-        camCanvas.height = 240;
-        ctx.drawImage(camPreview, 0, 0, 320, 240);
+        camCanvas.width = width;
+        camCanvas.height = height;
+        ctx.drawImage(camPreview, 0, 0, width, height);
 
-        const imageBase64 = camCanvas.toDataURL("image/jpeg", 0.5);
+        const imageBase64 = camCanvas.toDataURL("image/jpeg", 0.65);
         const sid = parseInt(sessionInput.value, 10) || 1;
 
         const rawRes = await fetch(`${API_BASE}/api/metrics/frame`, {
@@ -1550,6 +1572,7 @@
       }
       camPreview.srcObject = null;
       camPreview.style.display = "none";
+      camPreview.classList.remove("mirrored");
       camPlaceholder.style.display = "block";
       camBtn.textContent = "Start Camera";
     }
@@ -1566,9 +1589,18 @@
           return;
         }
         const chosenId = camDeviceSelect.value;
+        const facingMode = camLensSelect.value || "environment";
         const videoConstraint = chosenId
-          ? { deviceId: { exact: chosenId } }
-          : { facingMode: "user" };
+          ? {
+              deviceId: { exact: chosenId },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            }
+          : {
+              facingMode: { ideal: facingMode },
+              width: { ideal: 1280 },
+              height: { ideal: 720 },
+            };
 
         camStream = await navigator.mediaDevices.getUserMedia({
           video: videoConstraint,
@@ -1576,6 +1608,7 @@
         });
         await populateCameraDevices();
 
+        camPreview.classList.toggle("mirrored", !chosenId && facingMode === "user");
         camPreview.srcObject = camStream;
         camPreview.style.display = "block";
         camPlaceholder.style.display = "none";

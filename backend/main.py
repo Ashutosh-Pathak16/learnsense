@@ -57,6 +57,9 @@ SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
 KEY_LEASE_SECONDS = max(30, int(os.environ.get("KEY_LEASE_SECONDS", "120")))
+MAX_CROWD_FACES = max(5, int(os.environ.get("MAX_CROWD_FACES", "60")))
+CROWD_DETECTION_CONF = float(os.environ.get("CROWD_DETECTION_CONF", "0.25"))
+CROWD_PRESENCE_CONF = float(os.environ.get("CROWD_PRESENCE_CONF", "0.25"))
 
 
 class WorkspaceCredential(Base):
@@ -214,7 +217,7 @@ class PeriodComparisonItem(BaseModel):
 
 # --- FastAPI App ---
 
-app = FastAPI(title="LearnSense API", version="1.7.0")
+app = FastAPI(title="LearnSense API", version="1.7.1")
 
 app.add_middleware(
     CORSMiddleware,
@@ -317,7 +320,11 @@ def get_vision_pipeline() -> VisionPipeline:
     if _vision_pipeline is None:
         with _init_lock:
             if _vision_pipeline is None:
-                _vision_pipeline = VisionPipeline(max_num_faces=5)
+                _vision_pipeline = VisionPipeline(
+                    max_num_faces=MAX_CROWD_FACES,
+                    min_detection_conf=CROWD_DETECTION_CONF,
+                    min_presence_conf=CROWD_PRESENCE_CONF,
+                )
     return _vision_pipeline
 
 
