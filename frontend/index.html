@@ -317,7 +317,14 @@
       transform: none;
     }
 
-    .toolbar {
+    .controls-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .primary-bar {
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
@@ -326,9 +333,53 @@
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: var(--radius);
-      padding: 14px 18px;
-      margin-bottom: 14px;
+      padding: 13px 18px;
       box-shadow: var(--shadow);
+    }
+
+    .drawer {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 10px 16px;
+      box-shadow: var(--shadow);
+    }
+
+    .drawer > summary {
+      cursor: pointer;
+      list-style: none;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      user-select: none;
+    }
+
+    .drawer > summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .drawer > summary::after {
+      content: "Expand";
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .drawer[open] > summary::after {
+      content: "Hide";
+    }
+
+    .drawer-body {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding-top: 12px;
+      margin-top: 10px;
+      border-top: 1px solid var(--border);
     }
 
     .control-group {
@@ -696,7 +747,6 @@
       </div>
 
       <div class="header-actions">
-        <button id="refresh-btn" type="button">Refresh Now</button>
         <button id="export-csv-btn" class="ghost" type="button" title="Download CSV for current period session">Export CSV</button>
         <button id="clear-view-btn" class="ghost" type="button">Clear View</button>
         <button id="switch-mode-btn" class="ghost" type="button" title="Open Login / Mode Selector">Switch Class / Login</button>
@@ -737,37 +787,54 @@
       </div>
     </section>
 
-    <div class="toolbar">
-      <div class="control-group">
-        <label for="subject-input" id="subject-label" class="field-label">Period Name</label>
-        <input id="subject-input" type="text" maxlength="120" placeholder="e.g., Period 1 - Math" style="width: 175px;" />
-        <label for="session-input" class="field-label">ID</label>
-        <input id="session-input" type="number" min="1" value="1" style="width: 72px;" />
-        <button id="start-session-btn" class="secondary" type="button">Start Period</button>
-        <button id="next-period-btn" class="info-btn" type="button" title="End current period and start the next period session">Next Period</button>
-        <button id="end-session-btn" class="danger" type="button">End Period</button>
-      </div>
-
-      <div class="control-group">
-        <label for="cam-lens-select" class="field-label">Lens</label>
-        <select id="cam-lens-select" class="ghost" title="Choose back or front camera on mobile/tablet">
-          <option value="environment">Back Camera (Crowd)</option>
-          <option value="user">Front Camera (Self)</option>
-        </select>
-        <label for="cam-device-select" class="field-label">Source</label>
-        <select id="cam-device-select" class="ghost" title="Select camera or capture device" style="max-width: 165px;">
-          <option value="">Default Camera</option>
-        </select>
-        <button id="cam-btn" type="button">Start Camera</button>
+    <div class="controls-stack">
+      <div class="primary-bar">
+        <div class="control-group">
+          <button id="start-session-btn" class="secondary" type="button">Start Period</button>
+          <button id="cam-btn" type="button">Start Camera</button>
+          <button id="refresh-btn" type="button">Refresh Now</button>
+        </div>
+        <span class="status-pill">Expand setup sections below to change period details, lens/device, or access key.</span>
         <canvas id="cam-canvas" width="960" height="720" style="display: none;"></canvas>
       </div>
 
-      <div class="control-group">
-        <label for="key-input" class="field-label">Class Access Key</label>
-        <input id="key-input" type="text" placeholder="Unique classroom key" style="width: 165px;" />
-        <button id="copy-key-btn" class="ghost" type="button" title="Copy classroom access key">Copy Key</button>
-        <button id="new-key-btn" class="ghost" type="button" title="Generate a fresh unique classroom key">New Key</button>
-      </div>
+      <details class="drawer">
+        <summary>Period &amp; Camera Setup</summary>
+        <div class="drawer-body">
+          <div class="control-group">
+            <label for="subject-input" id="subject-label" class="field-label">Period Name</label>
+            <input id="subject-input" type="text" maxlength="120" placeholder="e.g., Period 1 - Math" style="width: 175px;" />
+            <label for="session-input" class="field-label">ID</label>
+            <input id="session-input" type="number" min="1" value="1" style="width: 72px;" />
+            <button id="next-period-btn" class="info-btn" type="button" title="End current period and start the next period session">Next Period</button>
+            <button id="end-session-btn" class="danger" type="button">End Period</button>
+          </div>
+
+          <div class="control-group">
+            <label for="cam-lens-select" class="field-label">Lens</label>
+            <select id="cam-lens-select" class="ghost" title="Choose back or front camera on mobile/tablet">
+              <option value="environment">Back Camera (Crowd)</option>
+              <option value="user">Front Camera (Self)</option>
+            </select>
+            <label for="cam-device-select" class="field-label">Source</label>
+            <select id="cam-device-select" class="ghost" title="Select camera or capture device" style="max-width: 180px;">
+              <option value="">Default Camera</option>
+            </select>
+          </div>
+        </div>
+      </details>
+
+      <details class="drawer">
+        <summary>Classroom Access Key</summary>
+        <div class="drawer-body">
+          <div class="control-group">
+            <label for="key-input" class="field-label">Class Access Key</label>
+            <input id="key-input" type="text" placeholder="Unique classroom key" style="width: 185px;" />
+            <button id="copy-key-btn" class="ghost" type="button" title="Copy classroom access key">Copy Key</button>
+            <button id="new-key-btn" class="ghost" type="button" title="Generate a fresh unique classroom key">New Key</button>
+          </div>
+        </div>
+      </details>
     </div>
 
     <div class="session-bar">
