@@ -893,6 +893,29 @@
         </table>
       </div>
     </div>
+
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M22 6l-10 7L2 6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <h2>Contact &amp; Feedback</h2>
+        </div>
+        <span class="panel-sub">
+          Direct email: <a href="mailto:learnsense.project@example.com" style="color: var(--accent); font-weight: 600;">learnsense.project@example.com</a>
+        </span>
+      </div>
+
+      <form id="contact-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px;">
+        <input id="contact-name" type="text" placeholder="Your name" required />
+        <input id="contact-email" type="email" placeholder="Your email" required />
+        <input id="contact-message" type="text" placeholder="Question or feedback about LearnSense..." required />
+        <button id="contact-submit-btn" type="submit">Send Message</button>
+      </form>
+      <p id="contact-status" class="status-pill" style="margin-top: 10px;"></p>
+    </div>
   </div>
 
   <script>
@@ -941,6 +964,8 @@
     const sleepStreakHintEl = document.getElementById("sleep-streak-hint");
     const resetSleepBtn = document.getElementById("reset-sleep-btn");
     const dismissSleepBtn = document.getElementById("dismiss-sleep-btn");
+    const contactForm = document.getElementById("contact-form");
+    const contactStatus = document.getElementById("contact-status");
 
     let camStream = null;
     let camTimer = null;
@@ -1733,6 +1758,20 @@
         stopCameraPreview();
         alert(`Could not access camera: ${err.message}`);
       }
+    }
+
+    if (contactForm && contactStatus) {
+      contactForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const nameVal = document.getElementById("contact-name").value.trim();
+        const emailVal = document.getElementById("contact-email").value.trim();
+        const msgVal = document.getElementById("contact-message").value.trim();
+        if (!nameVal || !emailVal || !msgVal) return;
+
+        contactStatus.textContent =
+          `Saved locally for ${nameVal}. Replace learnsense.project@example.com and connect a form endpoint or backend route to deliver messages live.`;
+        contactForm.reset();
+      });
     }
 
     startSessionBtn.addEventListener("click", () => startNewSession());
