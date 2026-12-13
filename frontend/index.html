@@ -108,6 +108,14 @@
       box-shadow: var(--shadow);
     }
 
+    .hero-outcome {
+      color: var(--text);
+      font-size: 0.94rem;
+      font-weight: 500;
+      margin-top: 6px;
+      max-width: 720px;
+    }
+
     .trust-block {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
@@ -678,6 +686,9 @@
           <h1 id="dashboard-title">LearnSense Classroom Dashboard</h1>
           <span id="mode-pill" class="mode-pill">Classroom / Teacher</span>
         </div>
+        <p class="hero-outcome">
+          Helps a teacher track live classroom attention, catch multi-sample sleeping streaks early, and compare period engagement without storing continuous video.
+        </p>
         <div class="status-row">
           <span id="status-badge" class="badge">Idle</span>
           <p id="session-info">Session: — | Status: Idle (Press Refresh Now)</p>
@@ -685,10 +696,10 @@
       </div>
 
       <div class="header-actions">
-        <button id="switch-mode-btn" class="ghost" type="button" title="Open Login / Mode Selector">Switch Class / Login</button>
-        <button id="export-csv-btn" class="ghost" type="button" title="Download CSV for current period session">Export CSV</button>
         <button id="refresh-btn" type="button">Refresh Now</button>
+        <button id="export-csv-btn" class="ghost" type="button" title="Download CSV for current period session">Export CSV</button>
         <button id="clear-view-btn" class="ghost" type="button">Clear View</button>
+        <button id="switch-mode-btn" class="ghost" type="button" title="Open Login / Mode Selector">Switch Class / Login</button>
       </div>
     </header>
 
@@ -728,13 +739,6 @@
 
     <div class="toolbar">
       <div class="control-group">
-        <label for="key-input" class="field-label">Class Access Key</label>
-        <input id="key-input" type="text" placeholder="Unique classroom key" style="width: 175px;" />
-        <button id="copy-key-btn" class="ghost" type="button" title="Copy classroom access key">Copy Key</button>
-        <button id="new-key-btn" class="ghost" type="button" title="Generate a fresh unique classroom key">New Key</button>
-      </div>
-
-      <div class="control-group">
         <label for="subject-input" id="subject-label" class="field-label">Period Name</label>
         <input id="subject-input" type="text" maxlength="120" placeholder="e.g., Period 1 - Math" style="width: 175px;" />
         <label for="session-input" class="field-label">ID</label>
@@ -746,16 +750,23 @@
 
       <div class="control-group">
         <label for="cam-lens-select" class="field-label">Lens</label>
-        <select id="cam-lens-select" title="Choose back or front camera on mobile/tablet">
+        <select id="cam-lens-select" class="ghost" title="Choose back or front camera on mobile/tablet">
           <option value="environment">Back Camera (Crowd)</option>
           <option value="user">Front Camera (Self)</option>
         </select>
         <label for="cam-device-select" class="field-label">Source</label>
-        <select id="cam-device-select" title="Select camera or capture device" style="max-width: 165px;">
+        <select id="cam-device-select" class="ghost" title="Select camera or capture device" style="max-width: 165px;">
           <option value="">Default Camera</option>
         </select>
         <button id="cam-btn" type="button">Start Camera</button>
         <canvas id="cam-canvas" width="960" height="720" style="display: none;"></canvas>
+      </div>
+
+      <div class="control-group">
+        <label for="key-input" class="field-label">Class Access Key</label>
+        <input id="key-input" type="text" placeholder="Unique classroom key" style="width: 165px;" />
+        <button id="copy-key-btn" class="ghost" type="button" title="Copy classroom access key">Copy Key</button>
+        <button id="new-key-btn" class="ghost" type="button" title="Generate a fresh unique classroom key">New Key</button>
       </div>
     </div>
 
