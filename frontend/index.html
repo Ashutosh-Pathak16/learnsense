@@ -402,6 +402,19 @@
       margin-bottom: 12px;
     }
 
+    .panel-title-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .panel-icon {
+      width: 18px;
+      height: 18px;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
     .panel h2 {
       font-size: 1rem;
       font-weight: 600;
@@ -443,7 +456,15 @@
       font-size: 0.88rem;
       padding: 20px;
       text-align: center;
-      max-width: 280px;
+      max-width: 290px;
+    }
+
+    .cam-empty-art {
+      width: 72px;
+      height: 54px;
+      margin: 0 auto 10px;
+      display: block;
+      color: #93c5fd;
     }
 
     .grid {
@@ -533,6 +554,24 @@
       border-radius: 10px;
       border: 1px solid var(--border);
       display: block;
+    }
+
+    .empty-state-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 20px 12px;
+      color: var(--muted);
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    .empty-state-svg {
+      width: 44px;
+      height: 44px;
+      color: var(--border-strong);
     }
 
     .table-wrap {
@@ -674,18 +713,40 @@
     <div class="main-overview">
       <div class="panel">
         <div class="panel-header">
-          <h2 id="cam-heading">Classroom Camera Feed</h2>
+          <div class="panel-title-group">
+            <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M23 7l-7 5 7 5V7z" stroke-linecap="round" stroke-linejoin="round" />
+              <rect x="1" y="5" width="15" height="14" rx="2" ry="2" />
+            </svg>
+            <h2 id="cam-heading">Classroom Camera Feed</h2>
+          </div>
           <span class="panel-sub">960x720 · Paced every 4.5s</span>
         </div>
         <div class="cam-box">
           <video id="cam-preview" autoplay playsinline muted></video>
-          <div id="cam-placeholder">Camera is off. Click "Start Camera" to view live feed.</div>
+          <div id="cam-placeholder">
+            <svg class="cam-empty-art" viewBox="0 0 80 60" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="10" y="14" width="44" height="32" rx="6" />
+              <path d="M54 24l16-8v28l-16-8V24z" />
+              <circle cx="32" cy="30" r="8" />
+              <circle cx="32" cy="30" r="2.5" fill="currentColor" stroke="none" />
+            </svg>
+            <div>Camera is off. Click "Start Camera" to begin live classroom or focus capture.</div>
+          </div>
         </div>
       </div>
 
       <div class="panel">
         <div class="panel-header">
-          <h2 id="snapshot-heading">Class Engagement Snapshot</h2>
+          <div class="panel-title-group">
+            <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <h2 id="snapshot-heading">Class Engagement Snapshot</h2>
+          </div>
           <span class="panel-sub">Latest sample for selected period session</span>
         </div>
         <div class="grid">
@@ -732,7 +793,13 @@
 
     <div class="panel" style="margin-top: 20px;">
       <div class="panel-header">
-        <h2>Attention Score Trend</h2>
+        <div class="panel-title-group">
+          <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M3 17l6-6 4 4 8-8" stroke-linecap="round" stroke-linejoin="round" />
+            <path d="M17 7h4v4" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <h2>Attention Score Trend</h2>
+        </div>
         <span class="panel-sub">Recent samples in selected period (0% – 100%)</span>
       </div>
       <svg id="chart" viewBox="0 0 800 200" preserveAspectRatio="none">
@@ -745,7 +812,14 @@
 
     <div class="panel">
       <div class="panel-header">
-        <h2>Recent Metric Logs</h2>
+        <div class="panel-title-group">
+          <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2" stroke-linecap="round" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <path d="M9 12h6M9 16h4" stroke-linecap="round" />
+          </svg>
+          <h2>Recent Metric Logs</h2>
+        </div>
         <span class="panel-sub">Up to 12 most recent entries in selected period</span>
       </div>
       <div class="table-wrap">
@@ -762,7 +836,17 @@
             </tr>
           </thead>
           <tbody id="logs-body">
-            <tr><td colspan="7" style="color: var(--muted);">Click "Refresh Now" to load metric logs.</td></tr>
+            <tr>
+              <td colspan="7">
+                <div class="empty-state-box">
+                  <svg class="empty-state-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="8" y="10" width="32" height="28" rx="5" />
+                    <path d="M15 20h18M15 27h11" stroke-linecap="round" />
+                  </svg>
+                  <span>Click "Refresh Now" to load metric logs.</span>
+                </div>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -770,7 +854,12 @@
 
     <div class="panel">
       <div class="panel-header">
-        <h2>Period-by-Period Comparison (Current Classroom)</h2>
+        <div class="panel-title-group">
+          <svg class="panel-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M18 20V10M12 20V4M6 20v-6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+          <h2>Period-by-Period Comparison (Current Classroom)</h2>
+        </div>
         <span class="panel-sub">Click any period row to inspect its trend and logs</span>
       </div>
       <div class="table-wrap">
@@ -788,7 +877,17 @@
             </tr>
           </thead>
           <tbody id="periods-body">
-            <tr><td colspan="8" style="color: var(--muted);">Click "Refresh Now" to compare periods.</td></tr>
+            <tr>
+              <td colspan="8">
+                <div class="empty-state-box">
+                  <svg class="empty-state-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                    <rect x="8" y="10" width="32" height="28" rx="5" />
+                    <path d="M15 20h18M15 27h11" stroke-linecap="round" />
+                  </svg>
+                  <span>Click "Refresh Now" to compare periods.</span>
+                </div>
+              </td>
+            </tr>
           </tbody>
         </table>
       </div>
@@ -992,6 +1091,22 @@
         .replace(/'/g, "&#39;");
     }
 
+    function emptyTableRowHtml(colspan, message) {
+      return `
+        <tr>
+          <td colspan="${colspan}">
+            <div class="empty-state-box">
+              <svg class="empty-state-svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <rect x="8" y="10" width="32" height="28" rx="5" />
+                <path d="M15 20h18M15 27h11" stroke-linecap="round" />
+              </svg>
+              <span>${escapeHtml(message)}</span>
+            </div>
+          </td>
+        </tr>
+      `;
+    }
+
     function setStatus(text, badgeLabel, variant = "") {
       document.getElementById("session-info").textContent = text;
       statusBadge.textContent = badgeLabel;
@@ -1117,7 +1232,7 @@
       sleepAlertEl.classList.remove("visible");
       keySessionsList.innerHTML = `<span class="status-pill">Sign in via Switch Class / Login or press Refresh Now</span>`;
       document.getElementById("periods-body").innerHTML =
-        `<tr><td colspan="8" style="color: var(--muted);">Click "Refresh Now" to compare periods.</td></tr>`;
+        emptyTableRowHtml(8, 'Click "Refresh Now" to compare periods.');
       clearDisplayedMetrics('Classroom key changed. Sign in with its credentials or click "Refresh Now".');
       setStatus("Classroom key changed — verify credentials or press Refresh Now", "Key Updated");
     });
@@ -1134,7 +1249,7 @@
       sleepAlertEl.classList.remove("visible");
       keySessionsList.innerHTML = `<span class="status-pill">New unique classroom key generated — register via Switch Class / Login</span>`;
       document.getElementById("periods-body").innerHTML =
-        `<tr><td colspan="8" style="color: var(--muted);">No period sessions found for this classroom key yet.</td></tr>`;
+        emptyTableRowHtml(8, "No period sessions found for this classroom key yet.");
       clearDisplayedMetrics('New unique classroom key generated. Open "Switch Class / Login" to set its username and password.');
       setStatus("Session: — | New Unique Classroom Key Generated", "New Key");
     });
@@ -1219,8 +1334,7 @@
       document.getElementById("strip-state").textContent = "—";
       updateCompositionBar(0, 0, 0);
       document.getElementById("trend-line").setAttribute("points", "");
-      document.getElementById("logs-body").innerHTML =
-        `<tr><td colspan="7" style="color: var(--muted);">${emptyMessage}</td></tr>`;
+      document.getElementById("logs-body").innerHTML = emptyTableRowHtml(7, emptyMessage);
     }
 
     function clearViewLocal() {
@@ -1346,7 +1460,7 @@
     function renderTable(logs) {
       const tbody = document.getElementById("logs-body");
       if (!logs || logs.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="color: var(--muted);">No logs recorded yet for this period.</td></tr>`;
+        tbody.innerHTML = emptyTableRowHtml(7, "No logs recorded yet for this period.");
         return;
       }
       const newestFirst = [...logs].reverse().slice(0, 12);
@@ -1378,7 +1492,7 @@
         const periods = await res.json();
 
         if (!Array.isArray(periods) || periods.length === 0) {
-          tbody.innerHTML = `<tr><td colspan="8" style="color: var(--muted);">No period sessions found for this classroom key yet.</td></tr>`;
+          tbody.innerHTML = emptyTableRowHtml(8, "No period sessions found for this classroom key yet.");
           return;
         }
 
@@ -1409,7 +1523,7 @@
           });
         });
       } catch (_) {
-        tbody.innerHTML = `<tr><td colspan="8" style="color: var(--muted);">Unable to load period comparison.</td></tr>`;
+        tbody.innerHTML = emptyTableRowHtml(8, "Unable to load period comparison.");
       }
     }
 
