@@ -1,0 +1,65 @@
+{
+  "total_rows": 11821,
+  "test_samples": 2365,
+  "test_accuracy": 0.9387,
+  "confusion_matrix": [
+    [
+      1887,
+      4,
+      1
+    ],
+    [
+      61,
+      193,
+      6
+    ],
+    [
+      62,
+      11,
+      140
+    ]
+  ],
+  "feature_importances": {
+    "abs_yaw_mean_5s": 0.2498,
+    "pitch": 0.1484,
+    "yaw": 0.1476,
+    "roll": 0.1415,
+    "ear_std_5s": 0.1255,
+    "ear_mean_5s": 0.1146,
+    "ear": 0.0465,
+    "mar": 0.0261
+  },
+  "classification_report": {
+    "Attentive": {
+      "precision": 0.9388059701492537,
+      "recall": 0.9973572938689218,
+      "f1-score": 0.9671963095848283,
+      "support": 1892.0
+    },
+    "Distracted": {
+      "precision": 0.9278846153846154,
+      "recall": 0.7423076923076923,
+      "f1-score": 0.8247863247863247,
+      "support": 260.0
+    },
+    "Sleeping / Drowsy": {
+      "precision": 0.9523809523809523,
+      "recall": 0.6572769953051644,
+      "f1-score": 0.7777777777777778,
+      "support": 213.0
+    },
+    "accuracy": 0.9386892177589852,
+    "macro avg": {
+      "precision": 0.9396905126382737,
+      "recall": 0.7989806604939261,
+      "f1-score": 0.8565868040496435,
+      "support": 2365.0
+    },
+    "weighted avg": {
+      "precision": 0.9388279232048756,
+      "recall": 0.9386892177589852,
+      "f1-score": 0.9344805618797489,
+      "support": 2365.0
+    }
+  }
+}

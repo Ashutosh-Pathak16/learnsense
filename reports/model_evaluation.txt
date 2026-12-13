@@ -1,0 +1,30 @@
+LearnSense Model Evaluation Report
+Total Labeled Rows: 11821
+Test Split Samples: 2365
+Test Accuracy: 93.87%
+
+Confusion Matrix (rows=actual, cols=predicted):
+[[1887    4    1]
+ [  61  193    6]
+ [  62   11  140]]
+
+Classification Report:
+                   precision    recall  f1-score   support
+
+        Attentive      0.939     0.997     0.967      1892
+       Distracted      0.928     0.742     0.825       260
+Sleeping / Drowsy      0.952     0.657     0.778       213
+
+         accuracy                          0.939      2365
+        macro avg      0.940     0.799     0.857      2365
+     weighted avg      0.939     0.939     0.934      2365
+
+Feature Importances (descending):
+  - abs_yaw_mean_5s: 0.2498
+  - pitch: 0.1484
+  - yaw: 0.1476
+  - roll: 0.1415
+  - ear_std_5s: 0.1255
+  - ear_mean_5s: 0.1146
+  - ear: 0.0465
+  - mar: 0.0261
