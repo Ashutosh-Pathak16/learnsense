@@ -8,3 +8,4 @@ mediapipe
 scikit-learn
 joblib
 numpy
+psycopg[binary]
